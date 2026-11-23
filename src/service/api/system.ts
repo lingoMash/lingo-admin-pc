@@ -6,8 +6,13 @@ export function fetchAllRoutes() {
 }
 
 // 获取所有用户信息
-export function fetchUserPage() {
-  return request.Get<Service.ResponseResult<Entity.User[]>>('/userPage')
+export function fetchUserPage(params?: {
+  page?: number
+  pageSize?: number
+  userName?: string
+  status?: number
+}) {
+  return request.Get<Service.ResponseResult<{ total: number, list: Entity.User[] }>>('/system/users', { params })
 }
 // 获取所有角色列表
 export function fetchRoleList() {

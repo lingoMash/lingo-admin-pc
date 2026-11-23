@@ -2,12 +2,13 @@
 import type { DataTableColumns, FormInst } from 'naive-ui'
 import CopyText from '@/components/custom/CopyText.vue'
 import { Gender } from '@/constants'
-import { useBoolean } from '@/hooks'
+import { useBoolean, usePermission } from '@/hooks'
 import { fetchUserPage } from '@/service'
 import { NButton, NPopconfirm, NSpace, NSwitch, NTag } from 'naive-ui'
 import TableModal from './components/TableModal.vue'
 
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
+const { hasTool } = usePermission()
 
 const initialModel = {
   condition_1: '',
@@ -89,18 +90,22 @@ const columns: DataTableColumns<Entity.User> = [
     render: (row) => {
       return (
         <NSpace justify="center">
-          <NButton
-            size="small"
-            onClick={() => modalRef.value.openModal('edit', row)}
-          >
-            编辑
-          </NButton>
-          <NPopconfirm onPositiveClick={() => delteteUser(row.id!)}>
-            {{
-              default: () => '确认删除',
-              trigger: () => <NButton size="small" type="error">删除</NButton>,
-            }}
-          </NPopconfirm>
+          {hasTool('user.update') && (
+            <NButton
+              size="small"
+              onClick={() => modalRef.value.openModal('edit', row)}
+            >
+              编辑
+            </NButton>
+          )}
+          {hasTool('user.delete') && (
+            <NPopconfirm onPositiveClick={() => delteteUser(row.id!)}>
+              {{
+                default: () => '确认删除',
+                trigger: () => <NButton size="small" type="error">删除</NButton>,
+              }}
+            </NPopconfirm>
+          )}
         </NSpace>
       )
     },
@@ -117,11 +122,14 @@ function handleUpdateDisabled(value: 0 | 1, id: number) {
 
 async function getUserList() {
   startLoading()
-  await fetchUserPage().then((res: any) => {
-    listData.value = res.data.list
-    count.value = res.data.count
+  try {
+    const res = await fetchUserPage()
+    listData.value = res.data.list ?? []
+    count.value = res.data.total ?? 0
+  }
+  finally {
     endLoading()
-  })
+  }
 }
 
 onMounted(() => {

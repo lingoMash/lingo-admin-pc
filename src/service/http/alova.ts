@@ -20,10 +20,22 @@ const { onAuthRequired, onResponseRefreshToken } = createServerTokenAuthenticati
   refreshTokenOnSuccess: {
     // 当服务端返回401时，表示token过期
     isExpired: async (response, method) => {
-      const res = await response.clone().json()
-
       const isExpired = method.meta && method.meta.isExpired
-      return (response.status === 401 || res.code === 401) && !isExpired
+      if (isExpired)
+        return false
+
+      // 401 直接判定过期；其余状态只为兼容 body 中 code=401 的场景
+      if (response.status === 401)
+        return true
+
+      try {
+        const res = await response.clone().json()
+        return res?.code === 401
+      }
+      catch {
+        // 响应体为空或非 JSON（如 404/500 空响应）时不应中断请求链
+        return false
+      }
     },
 
     // 当token过期时触发，在此函数中触发刷新token

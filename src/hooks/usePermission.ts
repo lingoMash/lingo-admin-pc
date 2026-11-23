@@ -1,7 +1,7 @@
 import { useAuthStore } from '@/store'
 import { isArray, isString } from 'radash'
 
-/** 权限判断 */
+/** 权限判断：菜单按角色过滤，按钮按工具授权 */
 export function usePermission() {
   const authStore = useAuthStore()
 
@@ -29,7 +29,19 @@ export function usePermission() {
     return has
   }
 
+  /**
+   * 工具授权判断：按钮与工具绑定，可用工具清单来自角色授权
+   */
+  function hasTool(tool?: string | string[]) {
+    if (!tool)
+      return true
+
+    const tools = authStore.userInfo?.tools ?? []
+    return isArray(tool) ? tool.some(i => tools.includes(i)) : tools.includes(tool)
+  }
+
   return {
     hasPermission,
+    hasTool,
   }
 }

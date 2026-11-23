@@ -1,5 +1,5 @@
 import { router } from '@/router'
-import { fetchLogin } from '@/service'
+import { fetchLogin, fetchLogout } from '@/service'
 import { local } from '@/utils'
 import { useRouteStore } from './router'
 import { useTabStore } from './tab'
@@ -23,7 +23,16 @@ export const useAuthStore = defineStore('auth-store', {
   },
   actions: {
     /* 登录退出，重置用户信息等 */
-    async logout() {
+    async logout(callApi = true) {
+      // 通知后端撤销令牌（刷新失败场景不回调，避免循环）
+      if (callApi && this.token) {
+        try {
+          await fetchLogout({ refreshToken: local.get('refreshToken') ?? undefined })
+        }
+        catch (e) {
+          console.warn('[Logout Error]:', e)
+        }
+      }
       const route = unref(router.currentRoute)
       // 清除本地缓存
       this.clearAuthStorage()

@@ -12,6 +12,8 @@ namespace Api {
       accessToken: string
       /** 访问token */
       refreshToken: string
+      /** 当前用户可调用的工具清单（仅来自角色授权） */
+      tools?: string[]
     }
   }
 }

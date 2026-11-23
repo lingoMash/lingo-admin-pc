@@ -3,43 +3,32 @@ import { usePermission } from '@/hooks'
 import { useAuthStore } from '@/store'
 
 const authStore = useAuthStore()
-const { hasPermission } = usePermission()
+const { hasTool } = usePermission()
 
-const roleList: Entity.RoleType[] = ['super', 'admin', 'user']
-
-function toggleUserRole(role: Entity.RoleType) {
-  authStore.login(role, '123456')
-}
+const tools = ['user.create', 'user.update', 'user.delete', 'menu.create', 'menu.delete']
 </script>
 
 <template>
-  <n-card title="权限示例">
-    <n-h1> 当前权限：{{ authStore.userInfo!.role }}</n-h1>
-    <n-button-group>
-      <n-button v-for="item in roleList" :key="item" type="default" @click="toggleUserRole(item)">
-        {{ item }}
-      </n-button>
-    </n-button-group>
-    <n-h2>v-permission 指令用法</n-h2>
+  <n-card title="工具授权示例">
+    <n-h1>当前角色：{{ authStore.userInfo?.role }}</n-h1>
+    <n-p>
+      按钮与工具绑定：可调用工具清单来自角色授权，未授权的工具对应的按钮不会渲染。
+    </n-p>
+
+    <n-h2>v-tool 指令用法</n-h2>
     <n-space>
-      <n-button v-permission="['super']">
-        仅super可见
-      </n-button>
-      <n-button v-permission="['admin']">
-        admin可见
+      <n-button v-for="tool in tools" :key="tool" v-tool="tool" type="primary">
+        {{ tool }}
       </n-button>
     </n-space>
 
-    <n-h2>usePermission 函数用法</n-h2>
+    <n-h2>hasTool 函数用法</n-h2>
     <n-space>
-      <n-button v-if="hasPermission(['super'])">
-        super可见
+      <n-button v-if="hasTool('user.create')">
+        新增用户（user.create）
       </n-button>
-      <n-button v-if="hasPermission(['admin'])">
-        admin可见
-      </n-button>
-      <n-button v-if="hasPermission(['admin', 'user'])">
-        admin和user可见
+      <n-button v-if="hasTool('menu.create')">
+        新增菜单（menu.create）
       </n-button>
     </n-space>
   </n-card>

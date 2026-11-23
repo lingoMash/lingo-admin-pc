@@ -29,7 +29,8 @@ const {
 } = useLayoutMenu({
   mode: layoutMode,
   accordion: true,
-  menus: routeStore.menus,
+  // 菜单类型层级较深，显式放宽以避免 TS 递归实例化告警
+  menus: routeStore.menus as any,
 })
 
 watch(() => route.path, () => {

@@ -2,13 +2,14 @@
 import {
   fetchUpdateToken,
 } from '@/service'
+import { local } from '@/utils'
 
 const emit = defineEmits<{
   update: [data: any] // 具名元组语法
 }>()
 
 async function updataToken() {
-  const res = await fetchUpdateToken({ token: 'test token' })
+  const res = await fetchUpdateToken({ refreshToken: local.get('refreshToken') ?? '' })
   emit('update', res)
 }
 </script>

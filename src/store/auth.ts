@@ -1,5 +1,5 @@
 import { router } from '@/router'
-import { fetchLogin, fetchLogout } from '@/service'
+import { fetchLogin, fetchLogout, fetchProfile } from '@/service'
 import { local } from '@/utils'
 import { useRouteStore } from './router'
 import { useTabStore } from './tab'
@@ -58,6 +58,27 @@ export const useAuthStore = defineStore('auth-store', {
       local.remove('accessToken')
       local.remove('refreshToken')
       local.remove('userInfo')
+    },
+
+    /* 刷新当前用户信息与工具授权，避免本地缓存过期导致按钮按旧授权渲染 */
+    async refreshProfile() {
+      try {
+        const { isSuccess, data } = await fetchProfile()
+        if (!isSuccess || !data)
+          return
+
+        const userInfo: Api.Login.Info = {
+          ...this.userInfo,
+          ...data,
+          accessToken: this.userInfo?.accessToken || this.token,
+          refreshToken: this.userInfo?.refreshToken || local.get('refreshToken') || '',
+        }
+        this.userInfo = userInfo
+        local.set('userInfo', userInfo)
+      }
+      catch (e) {
+        console.warn('[Profile Refresh Error]:', e)
+      }
     },
 
     /* 用户登录 */

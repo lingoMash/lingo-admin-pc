@@ -17,7 +17,7 @@ export function arrayToTree(arr: any[]) {
   // 再次遍历数组，根据pid将元素组织成树形结构
   arr.forEach((item) => {
     // 获取当前元素的父级元素
-    const parent = item.pid && map.get(item.pid)
+    const parent = item.pid != null && map.get(item.pid)
     // 如果有父级元素
     if (parent) {
       // 如果父级元素已有子元素，则将当前元素追加到子元素数组中

@@ -1,13 +1,36 @@
 import type { Router } from 'vue-router'
-import { useAppStore, useRouteStore, useTabStore } from '@/store'
+import { useAppStore, useAuthStore, useDictStore, useRouteStore, useTabStore } from '@/store'
 import { local } from '@/utils'
 
 const title = import.meta.env.VITE_APP_NAME
+const LOGIN_PATH = '/login'
 
 export function setupRouterGuard(router: Router) {
   const appStore = useAppStore()
+  const authStore = useAuthStore()
   const routeStore = useRouteStore()
   const tabStore = useTabStore()
+  const dictStore = useDictStore()
+
+  /** 路径是否已注册在授权路由树下 */
+  function isAccessible(path: string) {
+    return router.resolve(path).matched.some(record => record.name === 'appRoot')
+  }
+
+  /**
+   * 解析登录后的落地页：优先环境配置的首页；
+   * 配置的首页不存在或当前用户无权访问时，回落到第一个可访问的页面。
+   */
+  function resolveHomePath() {
+    const configured = import.meta.env.VITE_HOME_PATH
+    if (configured && isAccessible(configured))
+      return configured
+
+    const firstPage = routeStore.rowRoutes.find(route =>
+      route.componentPath && !route.hide && !route.redirect && isAccessible(route.path),
+    )
+    return firstPage?.path
+  }
 
   router.beforeEach(async (to, from, next) => {
     // 判断是否是外链，如果是直接打开网页并拦截跳转
@@ -52,9 +75,17 @@ export function setupRouterGuard(router: Router) {
       return
     }
 
+    // 未登录访问不存在或无权的路径，直接回登录页，不展示错误页
+    if (to.name === 'not-found' && !isLogin) {
+      next({ path: LOGIN_PATH, replace: true })
+      return
+    }
+
     // 判断路由有无进行初始化
     if (!routeStore.isInitAuthRoute && to.name !== 'login') {
       try {
+        // 刷新本地用户信息与工具授权，避免授权变更后按钮仍按旧缓存渲染
+        await authStore.refreshProfile()
         await routeStore.initAuthRoute()
         // 动态路由加载完回到根路由
         if (to.name === 'not-found') {
@@ -76,10 +107,30 @@ export function setupRouterGuard(router: Router) {
       }
     }
 
+    // 已登录时预加载全量字典，页面统一读取字典文案（失败不阻塞导航）
+    if (isLogin && to.name !== 'login') {
+      try {
+        await dictStore.ensureLoaded()
+      }
+      catch {
+        // 字典服务异常时继续导航，页面按回退文案渲染
+      }
+    }
+
     // 如果用户已登录且访问login页面，重定向到首页
     if (to.name === 'login' && isLogin) {
       next({ path: '/' })
       return
+    }
+
+    // 路径不存在或无权访问：已登录统一回落到可访问的首页，不直接展示 404
+    if (to.name === 'not-found') {
+      const homePath = resolveHomePath()
+      if (homePath && homePath !== to.path) {
+        next({ path: homePath, replace: true })
+        return
+      }
+      // 没有任何可访问页面时保留错误页，避免重定向死循环
     }
 
     next()

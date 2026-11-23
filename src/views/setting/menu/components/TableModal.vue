@@ -1,44 +1,57 @@
 <script setup lang="ts">
-import type {
-  FormItemRule,
-} from 'naive-ui'
+import type { FormItemRule } from 'naive-ui'
+import type { MenuPayload } from '@/service'
 import HelpInfo from '@/components/common/HelpInfo.vue'
 import { Regex } from '@/constants'
-import { useBoolean } from '@/hooks'
-import { fetchRoleList } from '@/service'
+import { useBoolean, useDict } from '@/hooks'
+import { createMenu, updateMenu } from '@/service'
 
 interface Props {
-  modalName?: string
-  allRoutes: AppRoute.RowRoute[]
+  menus?: Entity.Menu[]
+  tools?: Entity.Tool[]
 }
 
-const {
-  modalName = '',
-  allRoutes,
-} = defineProps<Props>()
+const { menus = [], tools = [] } = defineProps<Props>()
 
 const emit = defineEmits<{
-  open: []
-  close: []
+  success: []
 }>()
 
 const { bool: modalVisible, setTrue: showModal, setFalse: hiddenModal } = useBoolean(false)
 const { bool: submitLoading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
+const { label, options: dictOptions } = useDict()
 
-const formDefault: AppRoute.RowRoute = {
-  name: '',
-  path: '',
-  id: -1,
-  pid: null,
-  title: '',
-  requiresAuth: true,
-  keepAlive: false,
-  hide: false,
-  withoutTab: true,
-  pinTab: false,
-  menuType: 'page',
+const menuTypeOptions = computed(() => dictOptions('menu_type'))
+
+interface MenuForm {
+  id?: string
+  pid: string | null
+  type: Entity.MenuKind
+  name: string
+  title: string
+  path: string
+  componentPath: string
+  icon: string
+  sort: number
+  toolId: string | null
+  meta: Record<string, any>
+  status: 0 | 1
 }
-const formModel = ref<AppRoute.RowRoute>({ ...formDefault })
+
+const formDefault: MenuForm = {
+  pid: null,
+  type: 'menu',
+  name: '',
+  title: '',
+  path: '',
+  componentPath: '',
+  icon: '',
+  sort: 0,
+  toolId: null,
+  meta: {},
+  status: 1,
+}
+const formModel = ref<MenuForm>({ ...formDefault })
 
 type ModalType = 'add' | 'view' | 'edit'
 const modalType = shallowRef<ModalType>('add')
@@ -48,130 +61,197 @@ const modalTitle = computed(() => {
     view: '查看',
     edit: '编辑',
   }
-  return `${titleMap[modalType.value]}${modalName}`
+  return `${titleMap[modalType.value]}菜单`
 })
+const isView = computed(() => modalType.value === 'view')
+const isEdit = computed(() => modalType.value === 'edit')
 
-async function openModal(type: ModalType = 'add', data: AppRoute.RowRoute) {
-  emit('open')
+function openModal(type: ModalType = 'add', data?: Entity.Menu, parent?: Entity.Menu) {
   modalType.value = type
-  getRoleList()
-  showModal()
-  const handlers = {
-    async add() {
-      formModel.value = { ...formDefault }
-    },
-    async view() {
-      if (!data)
-        return
-      formModel.value = { ...data }
-    },
-    async edit() {
-      if (!data)
-        return
-      formModel.value = { ...data }
-    },
+  if ((type === 'edit' || type === 'view') && data) {
+    formModel.value = {
+      id: data.id,
+      pid: data.pid,
+      type: data.type,
+      name: data.name,
+      title: data.title,
+      path: data.path ?? '',
+      componentPath: data.componentPath ?? '',
+      icon: data.icon ?? '',
+      sort: data.sort,
+      toolId: data.toolId ?? null,
+      meta: data.meta ?? {},
+      status: data.status,
+    }
   }
-  await handlers[type]()
+  else {
+    formModel.value = {
+      ...formDefault,
+      pid: parent?.id ?? null,
+      type: parent?.type === 'menu' ? 'button' : 'menu',
+    }
+  }
+  showModal()
 }
 
 function closeModal() {
   hiddenModal()
   endLoading()
-  emit('close')
 }
 
-defineExpose({
-  openModal,
+defineExpose({ openModal })
+
+const parentOptions = computed(() => {
+  const allowed: Entity.MenuKind[] = formModel.value.type === 'button' ? ['menu'] : ['dir']
+  return buildParentOptions(menus, formModel.value.id, allowed)
+})
+
+/** 父级候选树：仅目录/菜单参与，排除自身及后代，非允许类型置为禁用 */
+function buildParentOptions(
+  nodes: Entity.Menu[],
+  excludeId: string | undefined,
+  allowed: Entity.MenuKind[],
+) {
+  const excluded = new Set<string>()
+  if (excludeId != null) {
+    const collect = (id: string) => {
+      excluded.add(id)
+      nodes.filter(node => node.pid === id).forEach(node => collect(node.id))
+    }
+    collect(excludeId)
+  }
+
+  const candidates = nodes.filter(node => node.type !== 'button' && !excluded.has(node.id))
+  const map = new Map<string, any>()
+  candidates.forEach((node) => {
+    map.set(node.id, { ...node, children: [] as any[] })
+  })
+  const roots: any[] = []
+  map.forEach((node) => {
+    const parent = node.pid != null ? map.get(node.pid) : undefined
+    if (parent)
+      parent.children.push(node)
+    else
+      roots.push(node)
+  })
+
+  const toOption = (node: any): any => ({
+    id: node.id,
+    label: `${node.title}（${node.name}）`,
+    disabled: !allowed.includes(node.type),
+    children: node.children.length > 0 ? node.children.map(toOption) : undefined,
+  })
+  return roots.map(toOption)
+}
+
+const toolOptions = computed(() => tools.map(tool => ({
+  label: `${tool.name} - ${tool.description}`,
+  value: tool.id,
+})))
+
+function onTypeChange() {
+  if (formModel.value.type === 'dir') {
+    formModel.value.componentPath = ''
+    formModel.value.toolId = null
+  }
+  else if (formModel.value.type === 'menu') {
+    formModel.value.toolId = null
+  }
+  else {
+    formModel.value.path = ''
+    formModel.value.componentPath = ''
+  }
+  // 切换类型后父级候选会变化，已有父级若不合法则清空
+  const allowedParentType = formModel.value.type === 'button' ? 'menu' : 'dir'
+  const parent = menus.find(item => item.id === formModel.value.pid)
+  if (parent && parent.type !== allowedParentType)
+    formModel.value.pid = null
+}
+
+const rules = computed(() => {
+  const result: Record<string, FormItemRule | FormItemRule[]> = {
+    name: {
+      required: true,
+      validator(_rule: FormItemRule, value: string) {
+        if (!value)
+          return new Error('请输入菜单名称')
+        if (!new RegExp(Regex.RouteName).test(value))
+          return new Error('菜单只能包含英文数字_!@#$%^&*~-')
+        return true
+      },
+      trigger: 'blur',
+    },
+    title: {
+      required: true,
+      message: '请输入菜单标题',
+      trigger: ['input', 'blur'],
+    },
+  }
+  if (formModel.value.type === 'menu') {
+    result.path = {
+      required: true,
+      message: '请输入路由路径',
+      trigger: ['input', 'blur'],
+    }
+    result.componentPath = {
+      required: true,
+      message: '请输入组件路径',
+      trigger: ['input', 'blur'],
+    }
+  }
+  if (formModel.value.type === 'button') {
+    result.toolId = {
+      required: true,
+      type: 'string',
+      message: '请选择绑定的工具',
+      trigger: ['change', 'blur'],
+    }
+  }
+  return result
 })
 
 const formRef = ref()
 async function submitModal() {
-  const handlers = {
-    async add() {
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          window.$message.success('模拟新增成功')
-          resolve(true)
-        }, 2000)
-      })
-    },
-    async edit() {
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          window.$message.success('模拟编辑成功')
-          resolve(true)
-        }, 2000)
-      })
-    },
-    async view() {
-      return true
-    },
-  }
   await formRef.value?.validate()
   startLoading()
-  await handlers[modalType.value]() && closeModal()
-}
-
-const dirTreeOptions = computed(() => {
-  return filterDirectory(JSON.parse(JSON.stringify(allRoutes)))
-})
-
-function filterDirectory(node: any[]) {
-  return node.filter((item) => {
-    if (item.children) {
-      const childDir = filterDirectory(item.children)
-      if (childDir.length > 0)
-        item.children = childDir
-      else
-        Reflect.deleteProperty(item, 'children')
+  try {
+    const type = formModel.value.type
+    const payload: MenuPayload = {
+      pid: formModel.value.pid ?? null,
+      type,
+      name: formModel.value.name.trim(),
+      title: formModel.value.title.trim(),
+      path: type === 'button' ? null : formModel.value.path?.trim() || null,
+      componentPath: type === 'menu' ? formModel.value.componentPath?.trim() || null : null,
+      icon: formModel.value.icon?.trim() || null,
+      sort: formModel.value.sort ?? 0,
+      toolId: type === 'button' ? formModel.value.toolId : null,
+      meta: formModel.value.meta ?? {},
+      status: formModel.value.status ?? 1,
     }
+    const res = modalType.value === 'add'
+      ? await createMenu(payload)
+      : await updateMenu(formModel.value.id!, payload)
 
-    return (item.menuType === 'dir')
-  })
-}
-
-const rules = {
-  name: {
-    required: true,
-    // message: '请输入菜单名称',
-    validator(rule: FormItemRule, value: string) {
-      if (!value)
-        return new Error('请输入菜单名称')
-
-      if (!new RegExp(Regex.RouteName).test(value))
-        return new Error('菜单只能包含英文数字_!@#$%^&*~-')
-
-      return true
-    },
-    trigger: 'blur',
-  },
-  path: {
-    required: true,
-    message: '请输入菜单路径',
-    trigger: 'blur',
-  },
-  componentPath: {
-    required: true,
-    message: '请输入组件路径',
-    trigger: 'blur',
-  },
-  title: {
-    required: true,
-    message: '请输入菜单标题',
-    trigger: 'blur',
-  },
-}
-
-const options = ref()
-async function getRoleList() {
-  const { data } = await fetchRoleList()
-  options.value = data
+    if (res.isSuccess) {
+      window.$message.success(modalType.value === 'add' ? '新增成功' : '编辑成功')
+      emit('success')
+      closeModal()
+    }
+  }
+  finally {
+    endLoading()
+  }
 }
 </script>
 
 <template>
   <n-modal
-    v-model:show="modalVisible" :mask-closable="false" preset="card" :title="modalTitle" class="w-700px"
+    v-model:show="modalVisible"
+    :mask-closable="false"
+    preset="card"
+    :title="modalTitle"
+    class="w-780px"
     :segmented="{
       content: true,
       action: true,
@@ -181,106 +261,69 @@ async function getRoleList() {
       ref="formRef"
       :rules="rules" label-placement="left" :label-width="100"
       :model="formModel"
-      :disabled="modalType === 'view'"
+      :disabled="isView"
     >
       <n-grid :cols="2" :x-gap="18">
         <n-form-item-grid-item :span="2" path="pid">
           <template #label>
-            父级目录
-            <HelpInfo message="不填写则为顶层菜单" />
+            父级节点
+            <HelpInfo message="目录可挂目录/菜单，菜单可挂按钮；不填写为顶级节点" />
           </template>
           <n-tree-select
-            v-model:value="formModel.pid" filterable clearable :options="dirTreeOptions" key-field="id"
-            label-field="title" children-field="children" placeholder="请选择父级目录"
+            v-model:value="formModel.pid" filterable clearable :options="parentOptions" key-field="id"
+            label-field="label" children-field="children" placeholder="请选择父级节点"
           />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="菜单名称" path="name">
-          <n-input v-model:value="formModel.name" placeholder="Eg: system" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="标题" path="title">
-          <n-input v-model:value="formModel.title" placeholder="Eg: My-System" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item :span="2" label="路由路径" path="path">
-          <n-input v-model:value="formModel.path" placeholder="Eg: /system/user" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="菜单类型" path="menuType">
-          <n-radio-group v-model:value="formModel.menuType" name="radiogroup">
+        <n-form-item-grid-item :span="2" label="节点类型" path="type">
+          <n-radio-group v-model:value="formModel.type" :disabled="isEdit || isView" @update:value="onTypeChange">
             <n-space>
-              <n-radio value="dir">
-                目录
-              </n-radio>
-              <n-radio value="page">
-                页面
+              <n-radio v-for="item in menuTypeOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
               </n-radio>
             </n-space>
           </n-radio-group>
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="图标" path="icon">
-          <icon-select v-model:value="formModel.icon" :disabled="modalType === 'view'" />
+        <n-form-item-grid-item :span="1" label="菜单名称" path="name">
+          <n-input v-model:value="formModel.name" placeholder="Eg: dictionarySetting" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item v-if="formModel.menuType === 'page'" :span="2" label="组件路径" path="componentPath">
-          <n-input v-model:value="formModel.componentPath" placeholder="Eg: /system/user/index.vue" />
+        <n-form-item-grid-item :span="1" label="标题" path="title">
+          <n-input v-model:value="formModel.title" placeholder="Eg: 字典设置" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" path="order">
+        <n-form-item-grid-item v-if="formModel.type !== 'button'" :span="2" label="路由路径" path="path">
+          <n-input v-model:value="formModel.path" placeholder="Eg: /setting/dictionary" />
+        </n-form-item-grid-item>
+        <n-form-item-grid-item v-if="formModel.type === 'menu'" :span="2" label="组件路径" path="componentPath">
+          <n-input v-model:value="formModel.componentPath" placeholder="Eg: /setting/dictionary/index.vue" />
+        </n-form-item-grid-item>
+        <n-form-item-grid-item v-if="formModel.type !== 'button'" :span="1" label="图标" path="icon">
+          <icon-select v-model:value="formModel.icon" :disabled="isView" />
+        </n-form-item-grid-item>
+        <n-form-item-grid-item v-if="formModel.type === 'button'" :span="2" label="绑定工具" path="toolId">
+          <n-select
+            v-model:value="formModel.toolId" filterable clearable :options="toolOptions"
+            placeholder="选择按钮对应的能力单元"
+          />
+        </n-form-item-grid-item>
+        <n-form-item-grid-item :span="1" path="sort">
           <template #label>
-            菜单排序
+            排序
             <HelpInfo message="数字越小，同级中越靠前" />
           </template>
-          <n-input-number v-model:value="formModel.order" />
+          <n-input-number v-model:value="formModel.sort" :min="0" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item v-if="formModel.menuType === 'page'" :span="1" path="href">
-          <template #label>
-            外链页面
-            <HelpInfo message="填写后，点击菜单将跳转到该地址，组件路径任意填写" />
-          </template>
-          <n-input v-model:value="formModel.href" placeholder="Eg: https://example.com" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="登录访问" path="requiresAuth">
-          <n-switch v-model:value="formModel.requiresAuth" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item
-          v-if="formModel.menuType === 'page'" :span="1" label="页面缓存"
-          path="keepAlive"
-        >
-          <n-switch v-model:value="formModel.keepAlive" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item
-          v-if="formModel.menuType === 'page'" :span="1" label="标签栏可见"
-          path="withoutTab"
-        >
-          <n-switch v-model:value="formModel.withoutTab" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item v-if="formModel.menuType === 'page'" :span="1" label="常驻标签栏" path="pinTab">
-          <n-switch v-model:value="formModel.pinTab" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="侧边菜单隐藏" path="hide">
-          <n-switch v-model:value="formModel.hide" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item
-          v-if="formModel.menuType === 'page' && formModel.hide" :span="2"
-          path="activeMenu"
-        >
-          <template #label>
-            高亮菜单
-            <HelpInfo message="当前路由不在左侧菜单显示，但需要高亮某个菜单" />
-          </template>
-          <n-input v-model:value="formModel.activeMenu" />
-        </n-form-item-grid-item>
-        <n-form-item-grid-item :span="2" path="roles">
-          <template #label>
-            访问角色
-            <HelpInfo message="不填写则表示所有角色都可以访问" />
-          </template>
-          <n-select
-            v-model:value="formModel.roles" multiple filterable
-            label-field="role"
-            value-field="id"
-            :options="options"
-          />
+        <n-form-item-grid-item :span="1" label="状态" path="status">
+          <n-switch v-model:value="formModel.status" :checked-value="1" :unchecked-value="0">
+            <template #checked>
+              {{ label('common_status', 1, '启用') }}
+            </template>
+            <template #unchecked>
+              {{ label('common_status', 0, '禁用') }}
+            </template>
+          </n-switch>
         </n-form-item-grid-item>
       </n-grid>
     </n-form>
-    <template v-if="modalType !== 'view'" #action>
+    <template v-if="!isView" #action>
       <n-space justify="center">
         <n-button @click="closeModal">
           取消

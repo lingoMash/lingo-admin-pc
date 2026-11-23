@@ -9,6 +9,16 @@ export const routes: RouteRecordRaw[] = [
     ],
   },
   {
+    // 默认入口别名：统一交由根路由按登录态与首页配置跳转
+    path: '/index',
+    name: 'index',
+    redirect: '/',
+    meta: {
+      title: '首页',
+      withoutTab: true,
+    },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/views/build-in/login/index.vue'), // 注意这里要带上 文件后缀.vue

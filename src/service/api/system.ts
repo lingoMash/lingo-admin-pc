@@ -1,8 +1,106 @@
 import { request } from '../http'
 
-// 获取所有路由信息
-export function fetchAllRoutes() {
-  return request.Get<Service.ResponseResult<AppRoute.RowRoute[]>>('/getUserRoutes')
+/** 字典类型新增/编辑入参 */
+export interface DictTypePayload {
+  code: string
+  name: string
+  status?: 0 | 1
+  remark?: string | null
+}
+
+/** 字典项新增/编辑入参 */
+export interface DictItemPayload {
+  typeId: string
+  label: string
+  value: string
+  sort?: number
+  status?: 0 | 1
+  remark?: string | null
+}
+
+/** 菜单节点新增/编辑入参 */
+export interface MenuPayload {
+  pid: string | null
+  type: Entity.MenuKind
+  name: string
+  title: string
+  path?: string | null
+  componentPath?: string | null
+  icon?: string | null
+  sort?: number
+  toolId?: string | null
+  meta?: Record<string, any>
+  status?: 0 | 1
+}
+
+/** 用户资料编辑入参（可写字段全量覆盖，空值表示清空） */
+export interface UserProfilePayload {
+  nickname?: string | null
+  gender?: 0 | 1 | null
+  email?: string | null
+  tel?: string | null
+  remark?: string | null
+}
+
+/** 用户编辑入参：资料全量覆盖，部门 / 角色 / 状态可选变更 */
+export interface UserUpdatePayload extends UserProfilePayload {
+  deptId?: string | null
+  roleIds?: string[] | null
+  status?: 0 | 1 | null
+}
+
+/** 新增用户入参 */
+export interface UserCreatePayload {
+  userName: string
+  password: string
+  nickname?: string | null
+  gender?: 0 | 1 | null
+  email?: string | null
+  tel?: string | null
+  remark?: string | null
+  deptId: string
+  roleIds?: string[]
+  status?: 0 | 1
+}
+
+/** 部门新增/编辑入参 */
+export interface DeptPayload {
+  pid: string | null
+  name: string
+  deptType: Entity.DeptType
+  sort?: number
+  leader?: string | null
+  status?: 0 | 1
+}
+
+/** 角色新增入参：基本信息 + 可选授权 / 数据范围，一次提交 */
+export interface RoleCreatePayload {
+  code: string
+  name: string
+  dataScope?: Entity.DataScope
+  status?: 0 | 1
+  remark?: string | null
+  menuIds?: string[]
+  toolIds?: string[]
+  deptIds?: string[]
+}
+
+/** 角色编辑入参：基本信息必填，授权 / 数据范围按需提交 */
+export interface RoleUpdatePayload {
+  code: string
+  name: string
+  status?: 0 | 1
+  remark?: string | null
+  dataScope?: Entity.DataScope
+  menuIds?: string[]
+  toolIds?: string[]
+  deptIds?: string[]
+}
+
+/** 新建角色的候选配置 */
+export interface RoleConfigOptions {
+  menus: Entity.RoleMenuNode[]
+  deptTree: Entity.Dept[]
 }
 
 // 获取所有用户信息
@@ -11,12 +109,84 @@ export function fetchUserPage(params?: {
   pageSize?: number
   userName?: string
   status?: number
+  deptId?: string
 }) {
   return request.Get<Service.ResponseResult<{ total: number, list: Entity.User[] }>>('/system/users', { params })
 }
+
+/** 新增用户 */
+export function createUser(data: UserCreatePayload) {
+  return request.Post<Service.ResponseResult<Entity.User>>('/system/users', data)
+}
+
+/** 编辑用户资料、部门、角色与状态 */
+export function updateUser(id: string, data: UserUpdatePayload) {
+  return request.Put<Service.ResponseResult<Entity.User>>(`/system/users/${id}`, data)
+}
+
+/** 启停用户 */
+export function updateUserStatus(id: string, status: 0 | 1) {
+  return request.Put<Service.ResponseResult<null>>(`/system/users/${id}/status`, { status })
+}
+
+/** 删除用户（逻辑删除） */
+export function deleteUser(id: string) {
+  return request.Delete<Service.ResponseResult<null>>(`/system/users/${id}`)
+}
+
+/** 重置用户密码 */
+export function resetUserPassword(id: string, password: string) {
+  return request.Put<Service.ResponseResult<null>>(`/system/users/${id}/password/reset`, { password })
+}
+
 // 获取所有角色列表
 export function fetchRoleList() {
-  return request.Get<Service.ResponseResult<Entity.Role[]>>('/role/list')
+  return request.Get<Service.ResponseResult<Entity.Role[]>>('/system/roles')
+}
+
+/** 新增角色 */
+export function createRole(data: RoleCreatePayload) {
+  return request.Post<Service.ResponseResult<Entity.Role>>('/system/roles', data)
+}
+
+/** 编辑角色 */
+export function updateRole(id: string, data: RoleUpdatePayload) {
+  return request.Put<Service.ResponseResult<Entity.Role>>(`/system/roles/${id}`, data)
+}
+
+/** 删除角色 */
+export function deleteRole(id: string) {
+  return request.Delete<Service.ResponseResult<null>>(`/system/roles/${id}`)
+}
+
+/** 新建角色候选配置（菜单树 + 部门树） */
+export function fetchRoleConfigOptions() {
+  return request.Get<Service.ResponseResult<RoleConfigOptions>>('/system/roles/config-options')
+}
+
+/** 角色授权配置（候选菜单树 / 已授权集合 / 部门树） */
+export function fetchRoleGrants(id: string) {
+  return request.Get<Service.ResponseResult<Entity.RoleGrants>>(`/system/roles/${id}/grants`)
+}
+
+/** 部门树（按调用者管理范围返回） */
+export function fetchDepts() {
+  return request.Get<Service.ResponseResult<Entity.Dept[]>>('/system/depts')
+}
+
+/** 新增部门 */
+export function createDept(data: DeptPayload) {
+  return request.Post<Service.ResponseResult<Entity.Dept>>('/system/depts', data)
+}
+
+/** 编辑部门 */
+export function updateDept(id: string, data: DeptPayload) {
+  return request.Put<Service.ResponseResult<Entity.Dept>>(`/system/depts/${id}`, data)
+}
+
+/** 删除部门 */
+export function deleteDept(id: string) {
+  return request.Delete<Service.ResponseResult<null>>(`/system/depts/${id}`)
 }
 
 /**
@@ -26,6 +196,75 @@ export function fetchRoleList() {
  * @returns 返回的字典列表数据
  */
 export function fetchDictList(code?: string) {
-  const params = { code }
-  return request.Get<Service.ResponseResult<Entity.Dict[]>>('/dict/list', { params })
+  return request.Get<Service.ResponseResult<Entity.Dict[]>>('/system/dicts', { params: { code } })
+}
+
+/** 全量启用字典（按字典编码聚合），前端统一读取入口 */
+export function fetchDictBundle() {
+  return request.Get<Service.ResponseResult<DictMap>>('/system/dicts/bundle')
+}
+
+/** 字典类型列表 */
+export function fetchDictTypes() {
+  return request.Get<Service.ResponseResult<Entity.DictType[]>>('/system/dict-types')
+}
+
+/** 新增字典类型 */
+export function createDictType(data: DictTypePayload) {
+  return request.Post<Service.ResponseResult<Entity.DictType>>('/system/dict-types', data)
+}
+
+/** 编辑字典类型 */
+export function updateDictType(id: string, data: DictTypePayload) {
+  return request.Put<Service.ResponseResult<Entity.DictType>>(`/system/dict-types/${id}`, data)
+}
+
+/** 删除字典类型（级联删除字典项） */
+export function deleteDictType(id: string) {
+  return request.Delete<Service.ResponseResult<null>>(`/system/dict-types/${id}`)
+}
+
+/** 管理端字典项列表（含停用项） */
+export function fetchDictItems(typeId: string) {
+  return request.Get<Service.ResponseResult<Entity.DictItem[]>>('/system/dict-items', { params: { typeId } })
+}
+
+/** 新增字典项 */
+export function createDictItem(data: DictItemPayload) {
+  return request.Post<Service.ResponseResult<Entity.DictItem>>('/system/dict-items', data)
+}
+
+/** 编辑字典项 */
+export function updateDictItem(id: string, data: DictItemPayload) {
+  return request.Put<Service.ResponseResult<Entity.DictItem>>(`/system/dict-items/${id}`, data)
+}
+
+/** 删除字典项 */
+export function deleteDictItem(id: string) {
+  return request.Delete<Service.ResponseResult<null>>(`/system/dict-items/${id}`)
+}
+
+/** 菜单节点列表（目录 / 菜单 / 按钮全量） */
+export function fetchMenus() {
+  return request.Get<Service.ResponseResult<Entity.Menu[]>>('/system/menus')
+}
+
+/** 新增菜单节点 */
+export function createMenu(data: MenuPayload) {
+  return request.Post<Service.ResponseResult<Entity.Menu>>('/system/menus', data)
+}
+
+/** 编辑菜单节点 */
+export function updateMenu(id: string, data: MenuPayload) {
+  return request.Put<Service.ResponseResult<Entity.Menu>>(`/system/menus/${id}`, data)
+}
+
+/** 删除菜单节点 */
+export function deleteMenu(id: string) {
+  return request.Delete<Service.ResponseResult<null>>(`/system/menus/${id}`)
+}
+
+/** 已注册工具列表（按钮绑定选择） */
+export function fetchTools() {
+  return request.Get<Service.ResponseResult<Entity.Tool[]>>('/system/tools')
 }

@@ -3,8 +3,12 @@
 /** 用户数据库表字段 */
 namespace Entity {
   interface User {
-    /** 用户id */
-    id?: number
+    /** 用户id（雪花 id，字符串传输） */
+    id?: string
+    /** 所属部门 id */
+    deptId?: string
+    /** 所属部门名称（列表展示） */
+    deptName?: string | null
     /** 用户名 */
     userName?: string
     /* 用户头像 */
@@ -19,10 +23,11 @@ namespace Entity {
     tel?: string
     /** 用户角色类型 */
     role?: Entity.RoleType[]
+    /** 用户所属角色（列表展示） */
+    roles?: { id: string, code: string, name: string }[]
     /** 用户状态 */
     status?: 0 | 1
     /** 备注 */
     remark?: string
   }
-
 }

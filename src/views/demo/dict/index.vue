@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fetchDictList } from '@/service'
+import { fetchDictTypes } from '@/service'
 import { useDictStore } from '@/store'
 
 const { dict } = useDictStore()
@@ -10,11 +10,11 @@ const subOptions = ref()
 const currentDict = ref()
 
 async function getAlldict() {
-  const { data, isSuccess } = await fetchDictList()
+  const { data, isSuccess } = await fetchDictTypes()
   if (isSuccess) {
     options.value = data.map((item) => {
       return {
-        label: item.label,
+        label: item.name,
         value: item.code,
       }
     })

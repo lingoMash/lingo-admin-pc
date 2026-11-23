@@ -1,0 +1,382 @@
+<script setup lang="ts">
+import type { FormItemRule, TreeOption } from 'naive-ui'
+import type { RoleCreatePayload, RoleUpdatePayload } from '@/service'
+import HelpInfo from '@/components/common/HelpInfo.vue'
+import { useBoolean, useDict, usePermission } from '@/hooks'
+import { createRole, fetchRoleConfigOptions, fetchRoleGrants, updateRole } from '@/service'
+import { $t } from '@/utils/i18n'
+
+const emit = defineEmits<{
+  success: []
+}>()
+
+const { hasTool } = usePermission()
+const { label, options: dictOptions } = useDict()
+const canGrant = computed(() => hasTool('role.grant'))
+const canScope = computed(() => hasTool('role.data_scope'))
+
+const { bool: modalVisible, setTrue: showModal, setFalse: hiddenModal } = useBoolean(false)
+const { bool: submitLoading, setTrue: startSubmit, setFalse: endSubmit } = useBoolean(false)
+const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
+
+const scopeOptions = computed(() => dictOptions('data_scope'))
+
+interface RoleForm {
+  id?: string
+  code: string
+  name: string
+  status: 0 | 1
+  remark: string
+}
+
+const formDefault: RoleForm = {
+  code: '',
+  name: '',
+  status: 1,
+  remark: '',
+}
+const formModel = ref<RoleForm>({ ...formDefault })
+
+type ModalType = 'add' | 'edit'
+const modalType = shallowRef<ModalType>('add')
+const modalTitle = computed(() => $t(modalType.value === 'add' ? 'system.role.addTitle' : 'system.role.editTitle'))
+
+/** 数据范围 */
+const dataScope = ref<Entity.DataScope>('self')
+const deptTree = ref<TreeOption[]>([])
+const deptCheckedKeys = ref<Array<string | number>>([])
+const isCustom = computed(() => dataScope.value === 'custom')
+
+/** 功能授权 */
+const grantTree = ref<TreeOption[]>([])
+const checkedKeys = ref<Array<string | number>>([])
+/** 父子联动：勾选父级自动勾选全部子级 */
+const cascade = ref(true)
+
+const menuSelectedCount = computed(() => checkedKeys.value.filter(key => !String(key).startsWith('tool:')).length)
+const toolSelectedCount = computed(() => checkedKeys.value.filter(key => String(key).startsWith('tool:')).length)
+
+async function openModal(type: ModalType = 'add', data?: Entity.Role) {
+  modalType.value = type
+  resetState()
+  showModal()
+  startLoading()
+  try {
+    if (type === 'edit' && data) {
+      formModel.value = {
+        id: data.id,
+        code: data.code,
+        name: data.name,
+        status: data.status,
+        remark: data.remark ?? '',
+      }
+      const res = await fetchRoleGrants(data.id)
+      if (res.isSuccess) {
+        const grants = res.data
+        dataScope.value = grants.role.dataScope
+        grantTree.value = toMenuTree(grants.menus)
+        checkedKeys.value = [
+          ...grants.menuIds,
+          ...grants.toolIds.map(id => `tool:${id}`),
+        ]
+        deptTree.value = toDeptTree(grants.deptTree)
+        deptCheckedKeys.value = [...grants.deptIds]
+      }
+    }
+    else {
+      formModel.value = { ...formDefault }
+      dataScope.value = 'self'
+      const res = await fetchRoleConfigOptions()
+      if (res.isSuccess) {
+        grantTree.value = toMenuTree(res.data.menus)
+        deptTree.value = toDeptTree(res.data.deptTree)
+      }
+    }
+  }
+  finally {
+    endLoading()
+  }
+}
+
+defineExpose({ openModal })
+
+function resetState() {
+  formModel.value = { ...formDefault }
+  dataScope.value = 'self'
+  deptTree.value = []
+  deptCheckedKeys.value = []
+  grantTree.value = []
+  checkedKeys.value = []
+  cascade.value = true
+}
+
+function closeModal() {
+  hiddenModal()
+  endSubmit()
+}
+
+function toMenuTree(nodes: Entity.RoleMenuNode[], usedToolKeys = new Set<string>()): TreeOption[] {
+  return nodes
+    .filter(node => node.type !== 'button' || node.toolId)
+    .map((node) => {
+      let key: string = node.id
+      if (node.type === 'button') {
+        const base = `tool:${node.toolId}`
+        key = usedToolKeys.has(base) ? `${base}:${node.id}` : base
+        usedToolKeys.add(base)
+      }
+      return {
+        key,
+        label: node.title,
+        children: node.children?.length ? toMenuTree(node.children, usedToolKeys) : undefined,
+      }
+    })
+}
+
+function toDeptTree(nodes: Entity.Dept[]): TreeOption[] {
+  return nodes.map(node => ({
+    key: node.id,
+    label: node.name,
+    children: node.children?.length ? toDeptTree(node.children) : undefined,
+  }))
+}
+
+const rules = computed<Record<string, FormItemRule | FormItemRule[]>>(() => ({
+  code: {
+    required: true,
+    validator(_rule, value: string) {
+      if (!value)
+        return new Error($t('system.role.codeRequired'))
+      if (!/^[a-z0-9_]+$/.test(value))
+        return new Error($t('system.role.codeRule'))
+      return true
+    },
+    trigger: ['input', 'blur'],
+  },
+  name: {
+    required: true,
+    message: $t('system.role.nameRequired'),
+    trigger: ['input', 'blur'],
+  },
+}))
+
+const formRef = ref()
+
+async function submitModal() {
+  await formRef.value?.validate()
+  if (canScope.value && isCustom.value && deptCheckedKeys.value.length === 0) {
+    window.$message.warning($t('system.role.customRequired'))
+    return
+  }
+
+  const keys = checkedKeys.value.map(String)
+  const menuIds = keys.filter(key => !key.startsWith('tool:'))
+  const toolIds = keys
+    .filter(key => key.startsWith('tool:'))
+    .map(key => key.split(':')[1])
+    .filter((id): id is string => Boolean(id))
+
+  startSubmit()
+  try {
+    const base = {
+      code: formModel.value.code.trim(),
+      name: formModel.value.name.trim(),
+      status: formModel.value.status,
+      remark: formModel.value.remark.trim() || null,
+    }
+
+    const res = modalType.value === 'add'
+      ? await createRole(buildCreatePayload(base, menuIds, toolIds))
+      : await updateRole(formModel.value.id!, buildUpdatePayload(base, menuIds, toolIds))
+
+    if (res.isSuccess) {
+      window.$message.success($t(modalType.value === 'add' ? 'system.role.createSuccess' : 'system.role.updateSuccess'))
+      emit('success')
+      closeModal()
+    }
+  }
+  finally {
+    endSubmit()
+  }
+}
+
+function buildCreatePayload(
+  base: Omit<RoleCreatePayload, 'dataScope' | 'menuIds' | 'toolIds' | 'deptIds'>,
+  menuIds: string[],
+  toolIds: string[],
+): RoleCreatePayload {
+  const payload: RoleCreatePayload = { ...base }
+  if (canScope.value) {
+    payload.dataScope = dataScope.value
+    payload.deptIds = isCustom.value ? deptCheckedKeys.value.map(String) : []
+  }
+  else {
+    payload.dataScope = 'self'
+  }
+  if (canGrant.value) {
+    payload.menuIds = menuIds
+    payload.toolIds = toolIds
+  }
+  return payload
+}
+
+function buildUpdatePayload(
+  base: Omit<RoleUpdatePayload, 'dataScope' | 'menuIds' | 'toolIds' | 'deptIds'>,
+  menuIds: string[],
+  toolIds: string[],
+): RoleUpdatePayload {
+  const payload: RoleUpdatePayload = { ...base }
+  if (canScope.value) {
+    payload.dataScope = dataScope.value
+    payload.deptIds = isCustom.value ? deptCheckedKeys.value.map(String) : []
+  }
+  if (canGrant.value) {
+    payload.menuIds = menuIds
+    payload.toolIds = toolIds
+  }
+  return payload
+}
+</script>
+
+<template>
+  <n-modal
+    v-model:show="modalVisible"
+    :mask-closable="false"
+    preset="card"
+    :title="modalTitle"
+    class="w-900px"
+    :segmented="{
+      content: true,
+      action: true,
+    }"
+  >
+    <n-spin :show="loading">
+      <n-scrollbar style="max-height: 62vh">
+        <n-flex vertical size="large" class="pr-6">
+          <n-card size="small" :title="$t('system.role.sectionBasic')">
+            <n-form
+              ref="formRef"
+              :rules="rules"
+              label-placement="left"
+              :label-width="96"
+              :model="formModel"
+            >
+              <n-grid :cols="2" :x-gap="18">
+                <n-form-item-grid-item :span="1" path="code">
+                  <template #label>
+                    {{ $t('system.role.code') }}
+                    <HelpInfo v-if="modalType === 'add'" :message="$t('system.role.codeTip')" />
+                  </template>
+                  <n-input
+                    v-model:value="formModel.code"
+                    :disabled="modalType === 'edit'"
+                    :placeholder="$t('system.role.codePlaceholder')"
+                  />
+                </n-form-item-grid-item>
+                <n-form-item-grid-item :span="1" :label="$t('system.role.name')" path="name">
+                  <n-input v-model:value="formModel.name" :maxlength="32" />
+                </n-form-item-grid-item>
+                <n-form-item-grid-item :span="1" :label="$t('system.role.status')" path="status">
+                  <n-switch v-model:value="formModel.status" :checked-value="1" :unchecked-value="0">
+                    <template #checked>
+                      {{ label('common_status', 1, '启用') }}
+                    </template>
+                    <template #unchecked>
+                      {{ label('common_status', 0, '禁用') }}
+                    </template>
+                  </n-switch>
+                </n-form-item-grid-item>
+                <n-form-item-grid-item :span="1" path="dataScope">
+                  <template #label>
+                    {{ $t('system.role.dataScope') }}
+                    <HelpInfo :message="$t('system.role.scopeTip')" />
+                  </template>
+                  <n-select
+                    v-model:value="dataScope"
+                    :options="scopeOptions"
+                    :disabled="!canScope"
+                  />
+                </n-form-item-grid-item>
+                <n-form-item-grid-item v-if="!canScope" :span="2">
+                  <n-alert type="info" :show-icon="false">
+                    {{ $t('system.role.scopeDisabledTip') }}
+                  </n-alert>
+                </n-form-item-grid-item>
+                <n-form-item-grid-item :span="2" :label="$t('system.role.remark')" path="remark">
+                  <n-input v-model:value="formModel.remark" type="textarea" :maxlength="200" show-count />
+                </n-form-item-grid-item>
+              </n-grid>
+            </n-form>
+          </n-card>
+
+          <n-card v-if="isCustom && canScope" size="small" :title="$t('system.role.sectionScope')">
+            <n-flex vertical>
+              <n-text depth="3">
+                {{ $t('system.role.customDeptsTip') }}
+              </n-text>
+              <n-scrollbar style="max-height: 24vh">
+                <n-tree
+                  block-line
+                  checkable
+                  default-expand-all
+                  :data="deptTree"
+                  :checked-keys="deptCheckedKeys"
+                  :selectable="false"
+                  @update:checked-keys="(keys: Array<string | number>) => deptCheckedKeys = keys"
+                />
+              </n-scrollbar>
+            </n-flex>
+          </n-card>
+
+          <n-card size="small" :title="$t('system.role.sectionGrant')">
+            <n-alert v-if="!canGrant" type="info" :show-icon="false" class="mb-3">
+              {{ $t('system.role.grantDisabledTip') }}
+            </n-alert>
+            <n-flex vertical>
+              <n-flex align="center" justify="space-between">
+                <n-flex align="center">
+                  <span>{{ $t('system.role.cascade') }}</span>
+                  <HelpInfo :message="$t('system.role.cascadeTip')" />
+                  <n-switch v-model:value="cascade" :disabled="!canGrant" />
+                </n-flex>
+                <n-text depth="3">
+                  {{ $t('system.role.selectedSummary', { menus: menuSelectedCount, tools: toolSelectedCount }) }}
+                </n-text>
+              </n-flex>
+              <n-scrollbar style="max-height: 34vh">
+                <n-tree
+                  block-line
+                  checkable
+                  default-expand-all
+                  :disabled="!canGrant"
+                  :cascade="cascade"
+                  :data="grantTree"
+                  :checked-keys="checkedKeys"
+                  :selectable="false"
+                  @update:checked-keys="(keys: Array<string | number>) => checkedKeys = keys"
+                />
+              </n-scrollbar>
+            </n-flex>
+          </n-card>
+        </n-flex>
+      </n-scrollbar>
+    </n-spin>
+    <template #action>
+      <n-space justify="center">
+        <n-button @click="closeModal">
+          {{ $t('common.cancel') }}
+        </n-button>
+        <n-button type="primary" :loading="submitLoading" @click="submitModal">
+          {{ $t('common.submit') }}
+        </n-button>
+      </n-space>
+    </template>
+  </n-modal>
+</template>
+
+<style scoped>
+/* 滚动条留出右侧间距，避免遮住卡片边框 */
+.pr-6 {
+  padding-right: 12px;
+}
+</style>

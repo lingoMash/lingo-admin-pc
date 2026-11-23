@@ -1,66 +1,119 @@
 <script setup lang="ts">
-import { useBoolean } from '@/hooks'
-import { fetchRoleList } from '@/service'
-
-interface Props {
-  modalName?: string
-}
-
-const {
-  modalName = '',
-} = defineProps<Props>()
+import type { FormRules } from 'naive-ui'
+import HelpInfo from '@/components/common/HelpInfo.vue'
+import { useBoolean, useDict } from '@/hooks'
+import { createUser, fetchDepts, fetchRoleList, updateUser } from '@/service'
+import { $t } from '@/utils/i18n'
 
 const emit = defineEmits<{
   open: []
   close: []
+  success: []
 }>()
 
 const { bool: modalVisible, setTrue: showModal, setFalse: hiddenModal } = useBoolean(false)
-
 const { bool: submitLoading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
+const { label, options: dictOptions } = useDict()
 
-const formDefault: Entity.User = {
+const genderOptions = computed(() => dictOptions('gender', true))
+
+interface UserForm {
+  id?: string
+  userName: string
+  password: string
+  nickname: string
+  gender: 0 | 1 | null
+  email: string
+  tel: string
+  deptId: string | null
+  roleIds: string[]
+  status: 0 | 1
+  remark: string
+}
+
+const formDefault: UserForm = {
   userName: '',
+  password: '',
+  nickname: '',
+  gender: null,
   email: '',
   tel: '',
-  role: [],
+  deptId: null,
+  roleIds: [],
   status: 1,
+  remark: '',
 }
-const formModel = ref<Entity.User>({ ...formDefault })
+const formModel = ref<UserForm>({ ...formDefault })
 
-type ModalType = 'add' | 'view' | 'edit'
+const deptOptions = ref<any[]>([])
+const roleOptions = ref<{ label: string, value: string }[]>([])
+
+type ModalType = 'add' | 'edit'
 const modalType = shallowRef<ModalType>('add')
 const modalTitle = computed(() => {
   const titleMap: Record<ModalType, string> = {
-    add: '添加',
-    view: '查看',
-    edit: '编辑',
+    add: 'system.user.addTitle',
+    edit: 'system.user.editTitle',
   }
-  return `${titleMap[modalType.value]}${modalName}`
+  return $t(titleMap[modalType.value])
 })
 
-async function openModal(type: ModalType = 'add', data: any) {
+function toDeptOptions(nodes: Entity.Dept[]): any[] {
+  return nodes.map(node => ({
+    id: node.id,
+    label: node.name,
+    children: node.children?.length ? toDeptOptions(node.children) : undefined,
+  }))
+}
+
+async function loadOptions() {
+  try {
+    const [deptRes, roleRes] = await Promise.all([fetchDepts(), fetchRoleList()])
+    if (deptRes.isSuccess)
+      deptOptions.value = toDeptOptions(deptRes.data ?? [])
+    if (roleRes.isSuccess) {
+      roleOptions.value = (roleRes.data ?? [])
+        .filter(role => role.status === 1)
+        .map(role => ({
+          label: `${role.name}（${role.code}）`,
+          value: role.id,
+        }))
+    }
+  }
+  catch {
+    deptOptions.value = []
+    roleOptions.value = []
+  }
+}
+
+async function openModal(type: ModalType = 'add', data?: Entity.User) {
   emit('open')
   modalType.value = type
   showModal()
-  getRoleList()
-  const handlers = {
-    async add() {
-      formModel.value = { ...formDefault }
-    },
-    async view() {
-      if (!data)
-        return
-      formModel.value = { ...data }
-    },
-    async edit() {
-      if (!data)
-        return
-      formModel.value = { ...data }
-    },
+  await loadOptions()
+  if (type === 'edit' && data) {
+    formModel.value = {
+      id: data.id,
+      userName: data.userName ?? '',
+      password: '',
+      nickname: data.nickname ?? '',
+      gender: data.gender ?? null,
+      email: data.email ?? '',
+      tel: data.tel ?? '',
+      deptId: data.deptId ?? null,
+      roleIds: data.roles?.map(role => role.id) ?? [],
+      status: data.status ?? 1,
+      remark: data.remark ?? '',
+    }
   }
-  await handlers[type]()
+  else {
+    formModel.value = { ...formDefault }
+  }
 }
+
+defineExpose({
+  openModal,
+})
 
 function closeModal() {
   hiddenModal()
@@ -68,50 +121,78 @@ function closeModal() {
   emit('close')
 }
 
-defineExpose({
-  openModal,
+const rules = computed<FormRules>(() => {
+  const result: FormRules = {
+    userName: {
+      required: true,
+      message: $t('system.user.userNameRequired'),
+      trigger: ['input', 'blur'],
+    },
+    nickname: {
+      max: 32,
+      message: $t('system.user.nicknameLength'),
+      trigger: ['input', 'blur'],
+    },
+    deptId: {
+      required: true,
+      message: $t('system.user.deptRequired'),
+      trigger: ['change', 'blur'],
+    },
+  }
+  if (modalType.value === 'add') {
+    result.password = {
+      required: true,
+      validator(_rule, value: string) {
+        if (!value)
+          return new Error($t('system.user.loginPasswordRequired'))
+        if (value.length < 6 || value.length > 64)
+          return new Error($t('system.user.passwordLength'))
+        return true
+      },
+      trigger: ['input', 'blur'],
+    }
+  }
+  return result
 })
 
 const formRef = ref()
 async function submitModal() {
-  const handlers = {
-    async add() {
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          window.$message.success('模拟新增成功')
-          resolve(true)
-        }, 2000)
-      })
-    },
-    async edit() {
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          window.$message.success('模拟编辑成功')
-          resolve(true)
-        }, 2000)
-      })
-    },
-    async view() {
-      return true
-    },
-  }
   await formRef.value?.validate()
   startLoading()
-  await handlers[modalType.value]() && closeModal()
-}
+  try {
+    const res = modalType.value === 'add'
+      ? await createUser({
+          userName: formModel.value.userName.trim(),
+          password: formModel.value.password,
+          nickname: formModel.value.nickname.trim() || null,
+          gender: formModel.value.gender,
+          email: formModel.value.email.trim() || null,
+          tel: formModel.value.tel.trim() || null,
+          remark: formModel.value.remark.trim() || null,
+          deptId: formModel.value.deptId!,
+          roleIds: formModel.value.roleIds,
+          status: formModel.value.status,
+        })
+      : await updateUser(formModel.value.id!, {
+          nickname: formModel.value.nickname.trim() || null,
+          gender: formModel.value.gender,
+          email: formModel.value.email.trim() || null,
+          tel: formModel.value.tel.trim() || null,
+          remark: formModel.value.remark.trim() || null,
+          deptId: formModel.value.deptId,
+          roleIds: formModel.value.roleIds,
+          status: formModel.value.status,
+        })
 
-const rules = {
-  userName: {
-    required: true,
-    message: '请输入用户名',
-    trigger: 'blur',
-  },
-}
-
-const options = ref()
-async function getRoleList() {
-  const { data } = await fetchRoleList()
-  options.value = data
+    if (res.isSuccess) {
+      window.$message.success($t(modalType.value === 'add' ? 'system.user.createSuccess' : 'system.user.updateSuccess'))
+      emit('success')
+      closeModal()
+    }
+  }
+  finally {
+    endLoading()
+  }
 }
 </script>
 
@@ -121,56 +202,72 @@ async function getRoleList() {
     :mask-closable="false"
     preset="card"
     :title="modalTitle"
-    class="w-700px"
+    class="w-720px"
     :segmented="{
       content: true,
       action: true,
     }"
   >
-    <n-form ref="formRef" :rules="rules" label-placement="left" :model="formModel" :label-width="100" :disabled="modalType === 'view'">
+    <n-form ref="formRef" :rules="rules" label-placement="left" :model="formModel" :label-width="100">
       <n-grid :cols="2" :x-gap="18">
-        <n-form-item-grid-item :span="1" label="用户名" path="userName">
-          <n-input v-model:value="formModel.userName" />
+        <n-form-item-grid-item :span="1" :label="$t('system.user.userName')" path="userName">
+          <n-input v-model:value="formModel.userName" :disabled="modalType === 'edit'" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="性别" path="gender">
+        <n-form-item-grid-item v-if="modalType === 'add'" :span="1" :label="$t('system.user.password')" path="password">
+          <n-input v-model:value="formModel.password" type="password" show-password-on="click" />
+        </n-form-item-grid-item>
+        <n-form-item-grid-item :span="1" :label="$t('system.user.nickname')" path="nickname">
+          <n-input v-model:value="formModel.nickname" :maxlength="32" />
+        </n-form-item-grid-item>
+        <n-form-item-grid-item :span="1" :label="$t('system.user.gender')" path="gender">
           <n-radio-group v-model:value="formModel.gender">
             <n-space>
-              <n-radio :value="1">
-                男
-              </n-radio>
-              <n-radio :value="0">
-                女
+              <n-radio v-for="item in genderOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
               </n-radio>
             </n-space>
           </n-radio-group>
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="邮箱" path="email">
+        <n-form-item-grid-item :span="1" :label="$t('system.user.email')" path="email">
           <n-input v-model:value="formModel.email" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="联系方式" path="tel">
+        <n-form-item-grid-item :span="1" :label="$t('system.user.tel')" path="tel">
           <n-input v-model:value="formModel.tel" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="2" label="角色" path="role">
-          <n-select
-            v-model:value="formModel.role" multiple filterable
-            label-field="role"
-            value-field="id"
-            :options="options"
+        <n-form-item-grid-item :span="2" path="deptId">
+          <template #label>
+            {{ $t('system.user.dept') }}
+            <HelpInfo :message="$t('system.user.deptTip')" />
+          </template>
+          <n-tree-select
+            v-model:value="formModel.deptId"
+            filterable
+            :options="deptOptions"
+            key-field="id"
+            label-field="label"
+            children-field="children"
+            :placeholder="$t('common.selectPlaceholder')"
           />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="2" label="备注" path="remark">
+        <n-form-item-grid-item :span="2" :label="$t('system.user.role')" path="roleIds">
+          <n-select
+            v-model:value="formModel.roleIds"
+            multiple
+            filterable
+            :options="roleOptions"
+            :placeholder="$t('system.user.rolePlaceholder')"
+          />
+        </n-form-item-grid-item>
+        <n-form-item-grid-item :span="2" :label="$t('system.user.remark')" path="remark">
           <n-input v-model:value="formModel.remark" type="textarea" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="用户状态" path="status">
-          <n-switch
-            v-model:value="formModel.status"
-            :checked-value="1" :unchecked-value="0"
-          >
+        <n-form-item-grid-item :span="1" :label="$t('system.user.userStatus')" path="status">
+          <n-switch v-model:value="formModel.status" :checked-value="1" :unchecked-value="0">
             <template #checked>
-              启用
+              {{ label('common_status', 1, '启用') }}
             </template>
             <template #unchecked>
-              禁用
+              {{ label('common_status', 0, '禁用') }}
             </template>
           </n-switch>
         </n-form-item-grid-item>
@@ -179,10 +276,10 @@ async function getRoleList() {
     <template #action>
       <n-space justify="center">
         <n-button @click="closeModal">
-          取消
+          {{ $t('common.cancel') }}
         </n-button>
         <n-button type="primary" :loading="submitLoading" @click="submitModal">
-          提交
+          {{ $t('common.submit') }}
         </n-button>
       </n-space>
     </template>

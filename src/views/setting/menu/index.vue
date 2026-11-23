@@ -1,136 +1,157 @@
 <script setup lang="tsx">
 import type { DataTableColumns } from 'naive-ui'
-import { useBoolean } from '@/hooks'
-import { fetchAllRoutes } from '@/service'
+import { useBoolean, useDict, usePermission } from '@/hooks'
+import { deleteMenu, fetchMenus, fetchTools } from '@/service'
 import { arrayToTree, createIcon } from '@/utils'
 import { NButton, NPopconfirm, NSpace, NTag } from 'naive-ui'
 import { renderProCopyableText } from 'pro-naive-ui'
 import TableModal from './components/TableModal.vue'
 
+const { hasTool } = usePermission()
+const { label } = useDict()
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 
-function deleteData(id: number) {
-  window.$message.success(`删除菜单id:${id}`)
+const menus = ref<Entity.Menu[]>([])
+const tableData = ref<Entity.Menu[]>([])
+const tools = ref<Entity.Tool[]>([])
+const tableModalRef = ref<InstanceType<typeof TableModal>>()
+
+const toolNameMap = computed(() => new Map(tools.value.map(tool => [tool.id, tool.name])))
+
+onMounted(() => {
+  getMenus()
+  getTools()
+})
+
+async function getMenus() {
+  startLoading()
+  try {
+    const res = await fetchMenus()
+    if (res.isSuccess) {
+      menus.value = res.data ?? []
+      tableData.value = arrayToTree(menus.value.map(item => ({ ...item })))
+    }
+  }
+  finally {
+    endLoading()
+  }
 }
 
-const tableModalRef = ref()
+async function getTools() {
+  const res = await fetchTools()
+  if (res.isSuccess)
+    tools.value = res.data ?? []
+}
 
-const columns: DataTableColumns<AppRoute.RowRoute> = [
+async function handleDelete(row: Entity.Menu) {
+  const res = await deleteMenu(row.id)
+  if (res.isSuccess) {
+    window.$message.success('删除成功')
+    getMenus()
+  }
+}
+
+const typeTagType: Record<Entity.MenuKind, NaiveUI.ThemeColor> = {
+  dir: 'primary',
+  menu: 'warning',
+  button: 'info',
+}
+
+const columns: DataTableColumns<Entity.Menu> = [
   {
-    type: 'selection',
-    width: 30,
+    title: '标题',
+    key: 'title',
+    width: 180,
+    ellipsis: { tooltip: true },
   },
   {
     title: '名称',
     key: 'name',
-    width: 200,
+    width: 180,
+  },
+  {
+    title: '类型',
+    key: 'type',
+    align: 'center',
+    width: '6em',
+    render: row => <NTag type={typeTagType[row.type]}>{label('menu_type', row.type, row.type)}</NTag>,
   },
   {
     title: '图标',
     align: 'center',
     key: 'icon',
     width: '6em',
-    render: (row) => {
-      return row.icon && createIcon(row.icon, { size: 20 })
-    },
+    render: row => (row.icon ? createIcon(row.icon, { size: 20 }) : '-'),
   },
   {
-    title: '标题',
-    align: 'center',
-    key: 'title',
-    ellipsis: {
-      tooltip: true,
-    },
-  },
-  {
-    title: '路径',
+    title: '路由路径',
     key: 'path',
-    render: row => renderProCopyableText(row.path),
+    render: row => (row.path ? renderProCopyableText(row.path) : '-'),
   },
   {
     title: '组件路径',
     key: 'componentPath',
-    ellipsis: {
-      tooltip: true,
-    },
-    render: (row) => {
-      return row.componentPath || '-'
-    },
+    ellipsis: { tooltip: true },
+    render: row => row.componentPath || '-',
   },
   {
-    title: '排序值',
-    key: 'order',
-    align: 'center',
-    width: '6em',
+    title: '绑定工具',
+    key: 'toolId',
+    ellipsis: { tooltip: true },
+    render: row => (row.toolId != null ? toolNameMap.value.get(row.toolId) ?? `#${row.toolId}` : '-'),
   },
   {
-    title: '菜单类型',
+    title: '排序',
+    key: 'sort',
     align: 'center',
-    key: 'menuType',
-    width: '6em',
-    render: (row) => {
-      const menuType = row.menuType || 'page'
-      const menuTagType: Record<AppRoute.MenuType, NaiveUI.ThemeColor> = {
-        dir: 'primary',
-        page: 'warning',
-      }
-      return <NTag type={menuTagType[menuType]}>{menuType}</NTag>
-    },
+    width: '5em',
+  },
+  {
+    title: '状态',
+    key: 'status',
+    align: 'center',
+    width: '5em',
+    render: row => (
+      <NTag type={row.status === 1 ? 'success' : 'default'}>
+        {label('common_status', row.status, String(row.status))}
+      </NTag>
+    ),
   },
   {
     title: '操作',
     align: 'center',
     key: 'actions',
-    width: '15em',
+    width: '16em',
     render: (row) => {
       return (
         <NSpace justify="center">
-          <NButton
-            size="small"
-            onClick={() => tableModalRef.value.openModal('view', row)}
-          >
+          <NButton size="small" onClick={() => tableModalRef.value!.openModal('view', row)}>
             查看
           </NButton>
-          <NButton
-            size="small"
-            onClick={() => tableModalRef.value.openModal('edit', row)}
-          >
-            编辑
-          </NButton>
-          <NPopconfirm onPositiveClick={() => deleteData(row.id)}>
-            {{
-              default: () => '确认删除',
-              trigger: () => <NButton size="small" type="error">删除</NButton>,
-            }}
-          </NPopconfirm>
+          {hasTool('menu.update') && (
+            <NButton size="small" onClick={() => tableModalRef.value!.openModal('edit', row)}>
+              编辑
+            </NButton>
+          )}
+          {hasTool('menu.delete') && (
+            <NPopconfirm onPositiveClick={() => handleDelete(row)}>
+              {{
+                default: () => '确认删除',
+                trigger: () => <NButton size="small" type="error">删除</NButton>,
+              }}
+            </NPopconfirm>
+          )}
         </NSpace>
       )
     },
   },
 ]
-
-const tableData = ref<AppRoute.RowRoute[]>([])
-
-onMounted(() => {
-  getAllRoutes()
-})
-async function getAllRoutes() {
-  startLoading()
-  const { data } = await fetchAllRoutes()
-  tableData.value = arrayToTree(data)
-  endLoading()
-}
-
-const checkedRowKeys = ref<number[]>([])
-async function handlePositiveClick() {
-  window.$message.success(`批量删除id:${checkedRowKeys.value.join(',')}`)
-}
 </script>
 
 <template>
   <n-card>
     <template #header>
-      <NButton type="primary" @click="tableModalRef.openModal('add')">
+      <NButton v-if="hasTool('menu.create')" type="primary" @click="tableModalRef!.openModal('add')">
         <template #icon>
           <icon-park-outline-add-one />
         </template>
@@ -140,34 +161,20 @@ async function handlePositiveClick() {
 
     <template #header-extra>
       <n-flex>
-        <NButton type="primary" secondary @click="getAllRoutes">
+        <NButton type="primary" secondary @click="getMenus">
           <template #icon>
             <icon-park-outline-refresh />
           </template>
           刷新
         </NButton>
-        <NPopconfirm
-          @positive-click="handlePositiveClick"
-        >
-          <template #trigger>
-            <NButton type="error" secondary>
-              <template #icon>
-                <icon-park-outline-delete-five />
-              </template>
-              批量删除
-            </NButton>
-          </template>
-          确认删除所有选中菜单？
-        </NPopconfirm>
       </n-flex>
     </template>
     <n-data-table
-      v-model:checked-row-keys="checkedRowKeys"
-      :row-key="(row:AppRoute.RowRoute) => row.id" :columns="columns" :data="tableData"
+      :row-key="(row: Entity.Menu) => row.id" :columns="columns" :data="tableData"
       :loading="loading"
       size="small"
-      :scroll-x="1200"
+      :scroll-x="1400"
     />
-    <TableModal ref="tableModalRef" :all-routes="tableData" modal-name="菜单" />
+    <TableModal ref="tableModalRef" :menus="menus" :tools="tools" @success="getMenus" />
   </n-card>
 </template>

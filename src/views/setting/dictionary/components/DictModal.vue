@@ -1,125 +1,90 @@
 <script setup lang="ts">
 import type { FormRules } from 'naive-ui'
+import type { DictTypePayload } from '@/service'
 import { useBoolean } from '@/hooks'
-
-interface Props {
-  modalName?: string
-  dictCode?: string
-  isRoot?: boolean
-}
-
-const {
-  modalName = '',
-  dictCode,
-  isRoot = false,
-} = defineProps<Props>()
+import { createDictType, updateDictType } from '@/service'
 
 const emit = defineEmits<{
-  open: []
-  close: []
+  success: []
 }>()
 
 const { bool: modalVisible, setTrue: showModal, setFalse: hiddenModal } = useBoolean(false)
-
 const { bool: submitLoading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 
-const formDefault: Entity.Dict = {
-  label: '',
+const formDefault: DictTypePayload & { id?: string } = {
   code: '',
+  name: '',
+  status: 1,
+  remark: '',
 }
-const formModel = ref<Entity.Dict>({ ...formDefault })
+const formModel = ref<DictTypePayload & { id?: string }>({ ...formDefault })
 
-type ModalType = 'add' | 'view' | 'edit'
+type ModalType = 'add' | 'edit'
 const modalType = shallowRef<ModalType>('add')
-const modalTitle = computed(() => {
-  const titleMap: Record<ModalType, string> = {
-    add: '添加',
-    view: '查看',
-    edit: '编辑',
-  }
-  return `${titleMap[modalType.value]}${modalName}`
-})
+const modalTitle = computed(() => (modalType.value === 'add' ? '新增字典类型' : '编辑字典类型'))
 
-async function openModal(type: ModalType = 'add', data?: any) {
-  emit('open')
+function openModal(type: ModalType = 'add', data?: Entity.DictType) {
   modalType.value = type
-  showModal()
-  const handlers = {
-    async add() {
-      formModel.value = { ...formDefault }
-
-      formModel.value.isRoot = isRoot ? 1 : 0
-      if (dictCode) {
-        formModel.value.code = dictCode
-      }
-    },
-    async view() {
-      if (!data)
-        return
-      formModel.value = { ...data }
-    },
-    async edit() {
-      if (!data)
-        return
-      formModel.value = { ...data }
-    },
+  if (type === 'edit' && data) {
+    formModel.value = {
+      id: data.id,
+      code: data.code,
+      name: data.name,
+      status: data.status,
+      remark: data.remark ?? '',
+    }
   }
-  await handlers[type]()
+  else {
+    formModel.value = { ...formDefault }
+  }
+  showModal()
 }
 
 function closeModal() {
   hiddenModal()
   endLoading()
-  emit('close')
 }
 
-defineExpose({
-  openModal,
-})
+defineExpose({ openModal })
 
 const formRef = ref()
 async function submitModal() {
-  const handlers = {
-    async add() {
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          window.$message.success('模拟新增成功')
-          resolve(true)
-        }, 2000)
-      })
-    },
-    async edit() {
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          window.$message.success('模拟编辑成功')
-          resolve(true)
-        }, 2000)
-      })
-    },
-    async view() {
-      return true
-    },
-  }
   await formRef.value?.validate()
   startLoading()
-  await handlers[modalType.value]() && closeModal()
+  try {
+    const payload: DictTypePayload = {
+      code: formModel.value.code.trim(),
+      name: formModel.value.name.trim(),
+      status: formModel.value.status,
+      remark: formModel.value.remark?.trim() || null,
+    }
+    const res = modalType.value === 'add'
+      ? await createDictType(payload)
+      : await updateDictType(formModel.value.id!, payload)
+
+    if (res.isSuccess) {
+      window.$message.success(modalType.value === 'add' ? '新增成功' : '编辑成功')
+      emit('success')
+      closeModal()
+    }
+  }
+  finally {
+    endLoading()
+  }
 }
 
 const rules: FormRules = {
-  label: {
+  code: [
+    { required: true, message: '请输入字典编码', trigger: ['input', 'blur'] },
+    {
+      pattern: /^[A-Z][\w.-]*$/i,
+      message: '字典编码需以字母开头，仅可包含字母、数字、下划线、点与短横线',
+      trigger: ['input', 'blur'],
+    },
+  ],
+  name: {
     required: true,
     message: '请输入字典名称',
-    trigger: ['input', 'blur'],
-  },
-  code: {
-    required: true,
-    message: '请输入字典码',
-    trigger: ['input', 'blur'],
-  },
-  value: {
-    required: true,
-    message: '请输入字典值',
-    type: 'number',
     trigger: ['input', 'blur'],
   },
 }
@@ -131,21 +96,31 @@ const rules: FormRules = {
     :mask-closable="false"
     preset="card"
     :title="modalTitle"
-    class="w-700px"
+    class="w-600px"
     :segmented="{
       content: true,
       action: true,
     }"
   >
-    <n-form ref="formRef" :rules="rules" label-placement="left" :model="formModel" :label-width="100" :disabled="modalType === 'view'">
-      <n-form-item label="字典名称" path="label">
-        <n-input v-model:value="formModel.label" />
+    <n-form ref="formRef" :rules="rules" label-placement="left" :model="formModel" :label-width="90">
+      <n-form-item label="字典编码" path="code">
+        <n-input v-model:value="formModel.code" :disabled="modalType === 'edit'" placeholder="Eg: gender" />
       </n-form-item>
-      <n-form-item label="字典码" path="code">
-        <n-input v-model:value="formModel.code" :disabled="!isRoot" />
+      <n-form-item label="字典名称" path="name">
+        <n-input v-model:value="formModel.name" placeholder="Eg: 性别" />
       </n-form-item>
-      <n-form-item v-if="!isRoot" label="字典值" path="value">
-        <n-input-number v-model:value="formModel.value" :min="0" />
+      <n-form-item label="状态" path="status">
+        <n-switch v-model:value="formModel.status" :checked-value="1" :unchecked-value="0">
+          <template #checked>
+            启用
+          </template>
+          <template #unchecked>
+            禁用
+          </template>
+        </n-switch>
+      </n-form-item>
+      <n-form-item label="备注" path="remark">
+        <n-input v-model:value="formModel.remark" type="textarea" :rows="3" />
       </n-form-item>
     </n-form>
     <template #action>

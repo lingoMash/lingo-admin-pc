@@ -40,10 +40,10 @@ declare namespace AppRoute {
     redirect?: string
     /* 页面组件地址 */
     componentPath?: string | null
-    /* 路由id */
-    id: number
+    /* 路由id：动态路由为后端雪花 id 字符串，静态路由保留本地数字 id */
+    id: string | number
     /* 父级路由id，顶级页面为null */
-    pid: number | null
+    pid: string | number | null
   }
 
   /** 单个路由的类型结构(动态路由模式：后端返回此类型结构的路由) */

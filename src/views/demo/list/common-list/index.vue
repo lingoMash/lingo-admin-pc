@@ -1,12 +1,12 @@
 <script setup lang="tsx">
 import type { DataTableColumns, FormInst } from 'naive-ui'
-import { Gender } from '@/constants'
-import { useBoolean } from '@/hooks'
+import { useBoolean, useDict } from '@/hooks'
 import { fetchUserPage } from '@/service'
 import { NButton, NPopconfirm, NSpace, NSwitch, NTag } from 'naive-ui'
 import TableModal from './components/TableModal.vue'
 
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
+const { label } = useDict()
 const { bool: visible, setTrue: openModal } = useBoolean(false)
 
 const initialModel = {
@@ -18,7 +18,7 @@ const initialModel = {
 const model = ref({ ...initialModel })
 
 const formRef = ref<FormInst | null>()
-function sendMail(id?: number) {
+function sendMail(id?: string) {
   window.$message.success(`删除用户id:${id}`)
 }
 const columns: DataTableColumns<Entity.User> = [
@@ -41,10 +41,10 @@ const columns: DataTableColumns<Entity.User> = [
         0: 'primary',
         1: 'success',
       } as const
-      if (row.gender) {
+      if (row.gender !== undefined && row.gender !== null) {
         return (
           <NTag type={tagType[row.gender]}>
-            {Gender[row.gender]}
+            {label('gender', row.gender, String(row.gender))}
           </NTag>
         )
       }
@@ -68,7 +68,10 @@ const columns: DataTableColumns<Entity.User> = [
           onUpdateValue={(value: 0 | 1) =>
             handleUpdateDisabled(value, row.id!)}
         >
-          {{ checked: () => '启用', unchecked: () => '禁用' }}
+          {{
+            checked: () => label('common_status', 1, '启用'),
+            unchecked: () => label('common_status', 0, '禁用'),
+          }}
         </NSwitch>
       )
     },
@@ -99,7 +102,7 @@ const columns: DataTableColumns<Entity.User> = [
 ]
 
 const listData = ref<Entity.User[]>([])
-function handleUpdateDisabled(value: 0 | 1, id: number) {
+function handleUpdateDisabled(value: 0 | 1, id: string) {
   const index = listData.value.findIndex(item => item.id === id)
   if (index > -1)
     listData.value[index].status = value

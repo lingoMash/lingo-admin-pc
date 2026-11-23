@@ -42,9 +42,10 @@ export interface UserProfilePayload {
   remark?: string | null
 }
 
-/** 用户编辑入参：资料全量覆盖，部门 / 角色 / 状态可选变更 */
+/** 用户编辑入参：资料全量覆盖，部门 / 岗位 / 角色 / 状态可选变更 */
 export interface UserUpdatePayload extends UserProfilePayload {
   deptId?: string | null
+  postId?: string | null
   roleIds?: string[] | null
   status?: 0 | 1 | null
 }
@@ -59,7 +60,16 @@ export interface UserCreatePayload {
   tel?: string | null
   remark?: string | null
   deptId: string
+  postId: string
   roleIds?: string[]
+  status?: 0 | 1
+}
+
+/** 岗位新增/编辑入参 */
+export interface PostPayload {
+  name: string
+  description: string
+  sort?: number
   status?: 0 | 1
 }
 
@@ -167,6 +177,26 @@ export function fetchRoleConfigOptions() {
 /** 角色授权配置（候选菜单树 / 已授权集合 / 部门树） */
 export function fetchRoleGrants(id: string) {
   return request.Get<Service.ResponseResult<Entity.RoleGrants>>(`/system/roles/${id}/grants`)
+}
+
+/** 岗位清单（公共数据，供用户管理选择） */
+export function fetchPosts() {
+  return request.Get<Service.ResponseResult<Entity.Post[]>>('/system/posts')
+}
+
+/** 新增岗位 */
+export function createPost(data: PostPayload) {
+  return request.Post<Service.ResponseResult<Entity.Post>>('/system/posts', data)
+}
+
+/** 编辑岗位 */
+export function updatePost(id: string, data: PostPayload) {
+  return request.Put<Service.ResponseResult<Entity.Post>>(`/system/posts/${id}`, data)
+}
+
+/** 删除岗位 */
+export function deletePost(id: string) {
+  return request.Delete<Service.ResponseResult<null>>(`/system/posts/${id}`)
 }
 
 /** 部门树（按调用者管理范围返回） */

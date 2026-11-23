@@ -140,6 +140,12 @@ const columns = computed<DataTableColumns<Entity.User>>(() => [
     render: row => row.deptName || '-',
   },
   {
+    title: $t('system.user.post'),
+    align: 'center',
+    key: 'postName',
+    render: row => row.postName || '-',
+  },
+  {
     title: $t('system.user.role'),
     align: 'center',
     key: 'roles',

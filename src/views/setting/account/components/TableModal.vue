@@ -2,7 +2,7 @@
 import type { FormRules } from 'naive-ui'
 import HelpInfo from '@/components/common/HelpInfo.vue'
 import { useBoolean, useDict } from '@/hooks'
-import { createUser, fetchDepts, fetchRoleList, updateUser } from '@/service'
+import { createUser, fetchDepts, fetchPosts, fetchRoleList, updateUser } from '@/service'
 import { $t } from '@/utils/i18n'
 
 const emit = defineEmits<{
@@ -26,6 +26,7 @@ interface UserForm {
   email: string
   tel: string
   deptId: string | null
+  postId: string | null
   roleIds: string[]
   status: 0 | 1
   remark: string
@@ -39,6 +40,7 @@ const formDefault: UserForm = {
   email: '',
   tel: '',
   deptId: null,
+  postId: null,
   roleIds: [],
   status: 1,
   remark: '',
@@ -46,6 +48,7 @@ const formDefault: UserForm = {
 const formModel = ref<UserForm>({ ...formDefault })
 
 const deptOptions = ref<any[]>([])
+const postOptions = ref<{ label: string, value: string }[]>([])
 const roleOptions = ref<{ label: string, value: string }[]>([])
 
 type ModalType = 'add' | 'edit'
@@ -68,9 +71,17 @@ function toDeptOptions(nodes: Entity.Dept[]): any[] {
 
 async function loadOptions() {
   try {
-    const [deptRes, roleRes] = await Promise.all([fetchDepts(), fetchRoleList()])
+    const [deptRes, postRes, roleRes] = await Promise.all([fetchDepts(), fetchPosts(), fetchRoleList()])
     if (deptRes.isSuccess)
       deptOptions.value = toDeptOptions(deptRes.data ?? [])
+    if (postRes.isSuccess) {
+      postOptions.value = (postRes.data ?? [])
+        .filter(post => post.status === 1)
+        .map(post => ({
+          label: post.name,
+          value: post.id,
+        }))
+    }
     if (roleRes.isSuccess) {
       roleOptions.value = (roleRes.data ?? [])
         .filter(role => role.status === 1)
@@ -82,6 +93,7 @@ async function loadOptions() {
   }
   catch {
     deptOptions.value = []
+    postOptions.value = []
     roleOptions.value = []
   }
 }
@@ -101,6 +113,7 @@ async function openModal(type: ModalType = 'add', data?: Entity.User) {
       email: data.email ?? '',
       tel: data.tel ?? '',
       deptId: data.deptId ?? null,
+      postId: data.postId ?? null,
       roleIds: data.roles?.map(role => role.id) ?? [],
       status: data.status ?? 1,
       remark: data.remark ?? '',
@@ -138,6 +151,11 @@ const rules = computed<FormRules>(() => {
       message: $t('system.user.deptRequired'),
       trigger: ['change', 'blur'],
     },
+    postId: {
+      required: true,
+      message: $t('system.user.postRequired'),
+      trigger: ['change', 'blur'],
+    },
   }
   if (modalType.value === 'add') {
     result.password = {
@@ -170,6 +188,7 @@ async function submitModal() {
           tel: formModel.value.tel.trim() || null,
           remark: formModel.value.remark.trim() || null,
           deptId: formModel.value.deptId!,
+          postId: formModel.value.postId!,
           roleIds: formModel.value.roleIds,
           status: formModel.value.status,
         })
@@ -180,6 +199,7 @@ async function submitModal() {
           tel: formModel.value.tel.trim() || null,
           remark: formModel.value.remark.trim() || null,
           deptId: formModel.value.deptId,
+          postId: formModel.value.postId,
           roleIds: formModel.value.roleIds,
           status: formModel.value.status,
         })
@@ -247,6 +267,14 @@ async function submitModal() {
             label-field="label"
             children-field="children"
             :placeholder="$t('common.selectPlaceholder')"
+          />
+        </n-form-item-grid-item>
+        <n-form-item-grid-item :span="2" :label="$t('system.user.post')" path="postId">
+          <n-select
+            v-model:value="formModel.postId"
+            filterable
+            :options="postOptions"
+            :placeholder="$t('system.user.postPlaceholder')"
           />
         </n-form-item-grid-item>
         <n-form-item-grid-item :span="2" :label="$t('system.user.role')" path="roleIds">

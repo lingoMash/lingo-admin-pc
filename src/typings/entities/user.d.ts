@@ -9,6 +9,10 @@ namespace Entity {
     deptId?: string
     /** 所属部门名称（列表展示） */
     deptName?: string | null
+    /** 所属岗位 id */
+    postId?: string | null
+    /** 所属岗位名称（列表展示） */
+    postName?: string | null
     /** 用户名 */
     userName?: string
     /* 用户头像 */

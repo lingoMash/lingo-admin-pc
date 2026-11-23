@@ -136,6 +136,7 @@
     "accountSetting": "User settings",
     "roleSetting": "Role management",
     "deptSetting": "Department management",
+    "postSetting": "Post management",
     "cascader": "Administrative region selection",
     "dict": "Dictionary example"
   },
@@ -226,6 +227,9 @@
       "dept": "Department",
       "deptTip": "The user's department determines the data scope",
       "deptRequired": "Please select a department",
+      "post": "Post",
+      "postRequired": "Please select a post",
+      "postPlaceholder": "Select a post",
       "password": "Password",
       "loginPasswordRequired": "Please enter the password",
       "resetPassword": "Reset password",
@@ -259,6 +263,21 @@
       "updateSuccess": "Department updated",
       "deleteSuccess": "Department deleted",
       "deleteConfirm": "Delete department \"{name}\"?"
+    },
+    "post": {
+      "create": "New post",
+      "addTitle": "Add post",
+      "editTitle": "Edit post",
+      "name": "Post name",
+      "nameRequired": "Please enter the post name",
+      "description": "Post description",
+      "descriptionRequired": "Please enter the post description",
+      "sort": "Sort",
+      "status": "Status",
+      "createSuccess": "Post created",
+      "updateSuccess": "Post updated",
+      "deleteSuccess": "Post deleted",
+      "deleteConfirm": "Delete post \"{name}\"?"
     },
     "role": {
       "create": "New role",

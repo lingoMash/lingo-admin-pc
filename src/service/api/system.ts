@@ -268,3 +268,35 @@ export function deleteMenu(id: string) {
 export function fetchTools() {
   return request.Get<Service.ResponseResult<Entity.Tool[]>>('/system/tools')
 }
+
+/** 工具管理列表入参：name 按名称/描述模糊匹配，status=all 查看全部 */
+export interface ToolListParams {
+  name?: string
+  exposure?: string
+  status?: 'all' | 'registered' | 'disabled'
+}
+
+/** 工具管理列表 */
+export function fetchToolList(params?: ToolListParams) {
+  return request.Get<Service.ResponseResult<Entity.Tool[]>>('/system/tools', { params })
+}
+
+/** 工具详情（含 input / output schema） */
+export function fetchToolDetail(id: string) {
+  return request.Get<Service.ResponseResult<Entity.Tool>>(`/system/tools/${id}`)
+}
+
+/** 启停工具 */
+export function updateToolStatus(id: string, status: 'registered' | 'disabled') {
+  return request.Put<Service.ResponseResult<null>>(`/system/tools/${id}/status`, { status })
+}
+
+/** 删除工具（仅已停用且无按钮引用） */
+export function deleteTool(id: string) {
+  return request.Delete<Service.ResponseResult<null>>(`/system/tools/${id}`)
+}
+
+/** 在线调用测试：复用统一网关的鉴权、校验与审计 */
+export function testTool(id: string, params: Record<string, any>) {
+  return request.Post<Service.ResponseResult<any>>(`/system/tools/${id}/test`, params)
+}

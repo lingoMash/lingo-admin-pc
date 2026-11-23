@@ -25,12 +25,22 @@ namespace Entity {
     children?: Entity.Menu[]
   }
 
-  /** 工具注册项（按钮绑定选择） */
+  /** 工具注册项 */
   interface Tool {
     id: string
     name: string
     description: string
     exposure: string
     status: string
+    /** 入参 JSON Schema */
+    inputSchema?: any
+    /** 出参 JSON Schema */
+    outputSchema?: any
+    route?: string | null
+    /** macro | manual */
+    source?: string
+    version?: string
+    /** 仅超级管理员可用 */
+    superOnly?: boolean
   }
 }

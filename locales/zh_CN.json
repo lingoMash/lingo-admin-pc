@@ -73,6 +73,7 @@
     "mixedSidebarLayout": "双栏布局"
   },
   "http": {
+    "network": "无法连接服务器，请检查网络或稍后重试",
     "400": "请求出现语法错误",
     "401": "用户未授权",
     "403": "服务器拒绝访问",
@@ -169,6 +170,37 @@
     "dict": "字典示例"
   },
   "system": {
+    "tool": {
+      "searchName": "工具名称",
+      "name": "工具名称",
+      "description": "描述",
+      "exposure": "暴露面",
+      "exposureLlm": "仅大模型",
+      "exposureApi": "仅接口",
+      "exposureBoth": "大模型与接口",
+      "status": "状态",
+      "statusAll": "全部状态",
+      "source": "来源",
+      "version": "版本",
+      "superOnly": "仅超管",
+      "detail": "详情",
+      "detailTitle": "工具详情",
+      "schemaInput": "入参 Schema",
+      "schemaOutput": "出参 Schema",
+      "test": "在线测试",
+      "testTitle": "在线调用测试",
+      "testParams": "调用参数（JSON）",
+      "testResult": "调用结果",
+      "testResultPlaceholder": "执行后展示返回结果",
+      "testRun": "执行",
+      "testInvalidJson": "参数必须是合法 JSON",
+      "enable": "启用",
+      "disable": "停用",
+      "statusConfirm": "确认切换该工具的启停状态？",
+      "deleteConfirm": "确认删除工具 {name}？",
+      "statusSuccess": "状态已更新",
+      "deleteSuccess": "删除成功"
+    },
     "user": {
       "userName": "用户名",
       "userNameRequired": "请输入用户名",

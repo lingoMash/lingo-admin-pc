@@ -140,6 +140,7 @@
     "dict": "Dictionary example"
   },
   "http": {
+    "network": "Unable to reach the server. Please check your network and try again.",
     "400": "Syntax error in the request",
     "401": "User unauthorized",
     "403": "Server refused access",
@@ -169,6 +170,37 @@
     }
   },
   "system": {
+    "tool": {
+      "searchName": "Tool name",
+      "name": "Name",
+      "description": "Description",
+      "exposure": "Exposure",
+      "exposureLlm": "LLM only",
+      "exposureApi": "API only",
+      "exposureBoth": "LLM & API",
+      "status": "Status",
+      "statusAll": "All statuses",
+      "source": "Source",
+      "version": "Version",
+      "superOnly": "Super only",
+      "detail": "Detail",
+      "detailTitle": "Tool detail",
+      "schemaInput": "Input schema",
+      "schemaOutput": "Output schema",
+      "test": "Test",
+      "testTitle": "Invoke test",
+      "testParams": "Parameters (JSON)",
+      "testResult": "Result",
+      "testResultPlaceholder": "Result appears after execution",
+      "testRun": "Run",
+      "testInvalidJson": "Parameters must be valid JSON",
+      "enable": "Enable",
+      "disable": "Disable",
+      "statusConfirm": "Switch the tool status?",
+      "deleteConfirm": "Delete tool {name}?",
+      "statusSuccess": "Status updated",
+      "deleteSuccess": "Deleted"
+    },
     "user": {
       "userName": "Username",
       "userNameRequired": "Please enter the username",

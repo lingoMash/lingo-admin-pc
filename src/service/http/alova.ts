@@ -1,4 +1,4 @@
-import { local } from '@/utils'
+import { $t, local } from '@/utils'
 import { createAlova } from 'alova'
 import { createServerTokenAuthentication } from 'alova/client'
 import adapterFetch from 'alova/fetch'
@@ -55,6 +55,19 @@ const { onAuthRequired, onResponseRefreshToken } = createServerTokenAuthenticati
   },
 })
 
+/** 请求失败提示限频：同一文案时间窗内只提示一次，避免启动阶段并发请求刷屏 */
+const lastTipAt = new Map<string, number>()
+
+function showRequestError(message: string, networkError: boolean) {
+  const now = Date.now()
+  const key = networkError ? 'network' : message
+  const interval = networkError ? 3000 : 1000
+  if (now - (lastTipAt.get(key) ?? 0) < interval)
+    return
+  lastTipAt.set(key, now)
+  window.$message?.warning(message)
+}
+
 // docs path of alova.js https://alova.js.org/
 export function createAlovaInstance(
   alovaConfig: Service.AlovaConfig,
@@ -102,8 +115,16 @@ export function createAlovaInstance(
         return handleServiceResult(errorResult, false)
       },
       onError: (error, method) => {
-        const tip = `[${method.type}] - [${method.url}] - ${error.message}`
-        window.$message?.warning(tip)
+        // 后端不可达 / 断网统一为友好提示，并限频去重：
+        // 路由守卫在启动阶段会并发拉取 profile / routes / dicts，逐条弹错误会刷屏
+        const networkError = error instanceof TypeError || !navigator.onLine
+        const message = networkError
+          ? $t('http.network')
+          : `[${method.type}] - [${method.url}] - ${(error as Error).message}`
+        showRequestError(message, networkError)
+
+        // 返回统一失败结构，避免调用方解构 undefined 再次抛错
+        return handleServiceResult({ code: 0, message, data: null }, false)
       },
 
       onComplete: async (_method) => {

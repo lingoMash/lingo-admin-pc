@@ -100,9 +100,15 @@ export function setupRouterGuard(router: Router) {
         }
       }
       catch {
-        // 如果路由初始化失败（比如 401 错误），重定向到登录页
+        // 后端不可达或路由初始化失败：清理本地登录态再回登录页，
+        // 否则 login ↔ 首页会互相重定向，造成 /auth/profile 无限重试
+        authStore.clearAuthStorage()
+        authStore.$reset()
+        routeStore.resetRouteStore()
+        tabStore.clearAllTabs()
+
         const redirect = to.fullPath !== '/' ? to.fullPath : undefined
-        next({ path: '/login', query: redirect ? { redirect } : undefined })
+        next({ path: LOGIN_PATH, query: redirect ? { redirect } : undefined, replace: true })
         return
       }
     }

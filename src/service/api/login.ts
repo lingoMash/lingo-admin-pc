@@ -1,16 +1,29 @@
 import { request } from '../http'
 
-interface Ilogin {
-  userName: string
-  password: string
-}
-
-export function fetchLogin(data: Ilogin) {
+export function fetchLogin(data: Api.Login.LoginParams) {
   const methodInstance = request.Post<Service.ResponseResult<Api.Login.Info>>('/auth/login', data)
   methodInstance.meta = {
     authRole: null,
   }
   return methodInstance
+}
+
+/** 获取滑块挑战 */
+export function fetchCaptcha() {
+  const method = request.Get<Service.ResponseResult<Api.Login.CaptchaChallenge>>('/auth/captcha')
+  method.meta = {
+    authRole: null,
+  }
+  return method
+}
+
+/** 校验滑块并换取一次性票据 */
+export function verifyCaptcha(data: { challengeId: string, x: number }) {
+  const method = request.Post<Service.ResponseResult<Api.Login.CaptchaTicket>>('/auth/captcha/verify', data)
+  method.meta = {
+    authRole: null,
+  }
+  return method
 }
 
 export function fetchUpdateToken(data: { refreshToken: string }) {

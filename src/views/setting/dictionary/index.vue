@@ -137,7 +137,7 @@ const typeColumns: DataTableColumns<Entity.DictType> = [
     title: '操作',
     key: 'actions',
     align: 'center',
-    width: '14em',
+    width: '17em',
     render: (row) => {
       return (
         <NFlex justify="center">
@@ -228,7 +228,7 @@ const itemColumns: DataTableColumns<Entity.DictItem> = [
 
 <template>
   <NFlex class="items-stretch">
-    <div class="basis-2/5">
+    <div class="basis-1/2">
       <n-card>
         <template #header>
           <NButton v-if="hasTool('dict.type.create')" type="primary" @click="typeModalRef!.openModal('add')">

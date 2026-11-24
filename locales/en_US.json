@@ -75,6 +75,8 @@
   },
   "login": {
     "signInTitle": "Login",
+    "brandSlogan": "Unified identity, access and organization management platform",
+    "brandEnName": "Lingo Mash",
     "accountRuleTip": "Please enter account",
     "passwordRuleTip": "Please enter password",
     "or": "Or",
@@ -94,7 +96,15 @@
     "resetPassword": "Reset password",
     "resetPasswordPlaceholder": "Enter account/mobile phone number",
     "resetPasswordRuleTip": "Please enter your account/mobile phone number",
-    "resetPasswordTitle": "Reset"
+    "resetPasswordTitle": "Reset",
+    "captchaTitle": "Security verification",
+    "captchaTip": "Drag the slider to fit the puzzle",
+    "captchaRequired": "Please complete the security verification",
+    "captchaExpired": "Verification expired, please retry",
+    "captchaFailed": "Verification failed, please retry",
+    "captchaRefresh": "Refresh",
+    "captchaLoading": "Loading verification...",
+    "captchaSliderLabel": "Slider"
   },
   "userCenter": {
     "title": "Profile",

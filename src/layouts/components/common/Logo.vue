@@ -22,7 +22,7 @@ const hidenLogoText = computed(() => {
     class="h-60px text-xl flex-center cursor-pointer gap-2 p-x-2"
     @click="router.push('/')"
   >
-    <svg-icons-logo class="text-1.5em" />
+    <img src="/logo-mark.png" :alt="name" class="h-7 w-auto flex-shrink-0 object-contain">
     <span
       v-show="!hidenLogoText"
       class="text-ellipsis overflow-hidden whitespace-nowrap"

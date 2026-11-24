@@ -4,6 +4,13 @@ import { local } from '@/utils'
 import { useRouteStore } from './router'
 import { useTabStore } from './tab'
 
+export interface LoginOutcome {
+  /** 登录结果 */
+  status: 'success' | 'failed' | 'captchaRequired'
+  /** 需要滑块时的触发时机 */
+  reason?: 'required' | 'failed'
+}
+
 interface AuthStatus {
   userInfo: Api.Login.Info | null
   token: string
@@ -81,18 +88,32 @@ export const useAuthStore = defineStore('auth-store', {
       }
     },
 
-    /* 用户登录 */
-    async login(userName: string, password: string) {
+    /* 用户登录；需要滑块时由调用方拉起验证并携带票据重试 */
+    async login(userName: string, password: string, captchaTicket?: string): Promise<LoginOutcome> {
       try {
-        const { isSuccess, data } = await fetchLogin({ userName, password })
-        if (!isSuccess)
-          return
+        const { isSuccess, data } = await fetchLogin({ userName, password, captchaTicket })
+        if (isSuccess) {
+          await this.handleLoginInfo(data)
+          return { status: 'success' }
+        }
 
-        // 处理登录信息
-        await this.handleLoginInfo(data)
+        // 业务失败时 data 可能携带 captchaRequired，用于立即拉起滑块
+        const errorData = data as unknown as {
+          captchaRequired?: boolean
+          captchaReason?: string
+        } | null
+        if (errorData?.captchaRequired) {
+          return {
+            status: 'captchaRequired',
+            reason: errorData.captchaReason === 'failed' ? 'failed' : 'required',
+          }
+        }
+
+        return { status: 'failed' }
       }
       catch (e) {
         console.warn('[Login Error]:', e)
+        return { status: 'failed' }
       }
     },
 

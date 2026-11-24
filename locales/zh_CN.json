@@ -105,6 +105,8 @@
   },
   "login": {
     "signInTitle": "登录",
+    "brandSlogan": "统一身份、权限与组织管理平台",
+    "brandEnName": "Lingo Mash",
     "accountPlaceholder": "输入账号",
     "passwordPlaceholder": "输入密码",
     "accountRuleTip": "请输入账户",
@@ -124,7 +126,15 @@
     "resetPasswordTitle": "重置密码",
     "resetPasswordPlaceholder": "输入账号/手机号码",
     "resetPasswordRuleTip": "请输入账号/手机号码",
-    "resetPassword": "重置密码"
+    "resetPassword": "重置密码",
+    "captchaTitle": "安全验证",
+    "captchaTip": "拖动滑块，使拼图对齐缺口",
+    "captchaRequired": "请先完成安全验证",
+    "captchaExpired": "验证已过期，请重试",
+    "captchaFailed": "验证未通过，请重试",
+    "captchaRefresh": "刷新",
+    "captchaLoading": "正在加载验证...",
+    "captchaSliderLabel": "滑块"
   },
   "userCenter": {
     "title": "个人信息",

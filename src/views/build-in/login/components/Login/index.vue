@@ -2,6 +2,7 @@
 import type { FormInst } from 'naive-ui'
 import { useAuthStore } from '@/store'
 import { local } from '@/utils'
+import SliderCaptcha from './SliderCaptcha.vue'
 
 const emit = defineEmits(['update:modelValue'])
 
@@ -32,23 +33,53 @@ const formValue = ref({
 })
 const isRemember = ref(false)
 const isLoading = ref(false)
+const captchaVisible = ref(false)
+const captchaTicket = ref('')
+const captchaReason = ref<'required' | 'failed'>('required')
 
 const formRef = ref<FormInst | null>(null)
 function handleLogin() {
+  if (isLoading.value)
+    return
+
   formRef.value?.validate(async (errors) => {
     if (errors)
       return
 
-    isLoading.value = true
     const { account, pwd } = formValue.value
 
     if (isRemember.value)
       local.set('loginAccount', { account, pwd })
     else local.remove('loginAccount')
 
-    await authStore.login(account, pwd)
-    isLoading.value = false
+    await submitLogin(account, pwd)
   })
+}
+
+async function submitLogin(account: string, pwd: string) {
+  isLoading.value = true
+  const outcome = await authStore.login(account, pwd, captchaTicket.value || undefined)
+  // 票据一次性；无论本次是否消费，都不再复用
+  captchaTicket.value = ''
+  isLoading.value = false
+
+  if (outcome.status === 'captchaRequired') {
+    captchaReason.value = outcome.reason ?? 'required'
+    captchaVisible.value = true
+  }
+}
+
+function handleCaptchaSuccess(ticket: string) {
+  captchaTicket.value = ticket
+  captchaVisible.value = false
+
+  // 前置风控（凭据尚未校验）时自动重试；本次密码错误触发时等用户修正后再提交
+  if (captchaReason.value === 'required')
+    submitLogin(formValue.value.account, formValue.value.pwd)
+}
+
+function handleCaptchaVisibleChange(visible: boolean) {
+  captchaVisible.value = visible
 }
 onMounted(() => {
   checkUserAccount()
@@ -68,9 +99,9 @@ function checkUserAccount() {
     <n-h2 depth="3" class="text-center">
       {{ $t('login.signInTitle') }}
     </n-h2>
-    <n-form ref="formRef" :rules="rules" :model="formValue" :show-label="false" size="large">
+    <n-form ref="formRef" :rules="rules" :model="formValue" :show-label="false" size="large" @submit.prevent="handleLogin">
       <n-form-item path="account">
-        <n-input v-model:value="formValue.account" clearable :placeholder="$t('login.accountPlaceholder')" :input-props="{ autocomplete: 'username' }" />
+        <n-input v-model:value="formValue.account" clearable :placeholder="$t('login.accountPlaceholder')" :input-props="{ autocomplete: 'username', autofocus: true }" />
       </n-form-item>
       <n-form-item path="pwd">
         <n-input v-model:value="formValue.pwd" type="password" :placeholder="$t('login.passwordPlaceholder')" clearable show-password-on="click" :input-props="{ autocomplete: 'current-password' }">
@@ -91,7 +122,7 @@ function checkUserAccount() {
             {{ $t('login.forgotPassword') }}
           </n-button>
         </div>
-        <n-button block type="primary" size="large" :loading="isLoading" :disabled="isLoading" @click="handleLogin">
+        <n-button block type="primary" size="large" attr-type="submit" :loading="isLoading" :disabled="isLoading">
           {{ $t('login.signIn') }}
         </n-button>
         <n-flex>
@@ -122,6 +153,11 @@ function checkUserAccount() {
         </template>
       </n-button>
     </n-space>
+    <SliderCaptcha
+      :show="captchaVisible"
+      @update:show="handleCaptchaVisibleChange"
+      @success="handleCaptchaSuccess"
+    />
   </div>
 </template>
 

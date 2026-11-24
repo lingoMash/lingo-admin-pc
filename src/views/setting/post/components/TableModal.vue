@@ -127,7 +127,7 @@ async function submitModal() {
           <n-input
             v-model:value="formModel.description"
             type="textarea"
-            :maxlength="500"
+            :maxlength="2000"
             show-count
             :autosize="{ minRows: 3, maxRows: 6 }"
           />

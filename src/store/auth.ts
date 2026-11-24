@@ -1,7 +1,7 @@
 import { router } from '@/router'
 import { fetchLogin, fetchLogout, fetchProfile } from '@/service'
-import { wsClient } from '@/service/ws'
 import { local } from '@/utils'
+import { useRealtimeStore } from './realtime'
 import { useRouteStore } from './router'
 import { useTabStore } from './tab'
 
@@ -63,8 +63,10 @@ export const useAuthStore = defineStore('auth-store', {
       }
     },
     clearAuthStorage() {
-      // 关闭实时通道并禁止自动重连，避免登出后仍持有连接
-      wsClient.stop()
+      // 关闭实时通道并清空实时状态，避免登出后仍持有连接或残留消息
+      const realtime = useRealtimeStore()
+      realtime.disconnect()
+      realtime.reset()
       local.remove('accessToken')
       local.remove('refreshToken')
       local.remove('userInfo')
@@ -134,7 +136,7 @@ export const useAuthStore = defineStore('auth-store', {
       await routeStore.initAuthRoute()
 
       // 登录态就绪后建立实时通道（失败会自动退避重连，不阻塞登录）
-      wsClient.start()
+      useRealtimeStore().connect()
 
       // 进行重定向跳转
       const route = unref(router.currentRoute)

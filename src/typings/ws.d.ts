@@ -44,16 +44,47 @@ declare namespace Ws {
     message: string
   }
 
+  /** 系统通知负载（system.notice；具体字段由消息中心定义，未识别字段原样保留） */
+  interface NoticePayload {
+    level?: 'info' | 'success' | 'warning' | 'error'
+    title?: string
+    content?: string
+    [key: string]: unknown
+  }
+
   /** 聊天上行负载 */
   interface ChatMessagePayload {
     sessionId?: string
     content: string
   }
 
+  /** 聊天增量负载 */
+  interface ChatDeltaPayload {
+    sessionId?: string
+    content: string
+  }
+
+  /** 聊天完成负载 */
+  interface ChatDonePayload {
+    sessionId?: string
+    finishReason?: string
+  }
+
   /** 聊天错误负载 */
   interface ChatErrorPayload {
     code: string
     message: string
+  }
+
+  /** 已定义子分类到负载的映射：新增子分类时同步补齐 */
+  interface PayloadMap {
+    'system.ready': ReadyPayload
+    'system.pong': PongPayload
+    'system.notice': NoticePayload
+    'system.error': ErrorPayload
+    'chat.delta': ChatDeltaPayload
+    'chat.done': ChatDonePayload
+    'chat.error': ChatErrorPayload
   }
 
   /** 一次性连接票据 */

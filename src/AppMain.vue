@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { App } from 'vue'
 import { installRouter } from '@/router'
-import { wsClient } from '@/service/ws'
-import { installPinia, useAuthStore } from '@/store'
+import { installPinia, useAuthStore, useRealtimeStore } from '@/store'
 import { naiveI18nOptions } from '@/utils'
 import { darkTheme } from 'naive-ui'
 import { useAppStore } from './store'
@@ -36,7 +35,7 @@ await initializationPromise
 
 // 页面刷新后若本地仍有登录态，恢复实时通道（登录成功路径由 auth store 启动）
 if (useAuthStore().isLogin)
-  wsClient.start()
+  useRealtimeStore().connect()
 
 const appStore = useAppStore()
 

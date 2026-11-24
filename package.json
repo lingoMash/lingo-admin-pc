@@ -51,6 +51,8 @@
     "@vueuse/core": "^13.6.0",
     "alova": "^3.3.4",
     "colord": "^2.9.3",
+    "cropperjs": "1.6.2",
+    "dayjs": "^1.11.23",
     "echarts": "^5.6.0",
     "md-editor-v3": "^5.6.1",
     "pinia": "^3.0.3",

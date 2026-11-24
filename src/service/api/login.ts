@@ -32,3 +32,15 @@ export function fetchLogout(data: { refreshToken?: string }) {
 export function fetchProfile() {
   return request.Get<Service.ResponseResult<Api.Login.Info>>('/auth/profile')
 }
+
+/** 上传本人头像（multipart：file） */
+export function uploadAvatar(data: FormData) {
+  return request.Post<Service.ResponseResult<{ avatar: string, avatarUrl: string, avatarExpiresAt: number }>>('/auth/avatar', data, {
+    timeout: 0,
+  })
+}
+
+/** 修改本人密码；成功后令牌失效，需要重新登录 */
+export function changePassword(oldPassword: string, newPassword: string) {
+  return request.Put<Service.ResponseResult<null>>('/auth/password', { oldPassword, newPassword })
+}

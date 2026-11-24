@@ -144,10 +144,21 @@ function buildParentOptions(
   return roots.map(toOption)
 }
 
-const toolOptions = computed(() => tools.map(tool => ({
-  label: `${tool.name} - ${tool.description}`,
-  value: tool.id,
-})))
+/** 已被其它按钮绑定的工具：一个工具只能关联一个菜单节点 */
+const boundToolIds = computed(() => new Set(
+  menus
+    .filter(item => item.type === 'button' && item.id !== formModel.value.id && item.toolId != null)
+    .map(item => item.toolId as string),
+))
+
+const toolOptions = computed(() => tools.map((tool) => {
+  const bound = boundToolIds.value.has(tool.id) && formModel.value.toolId !== tool.id
+  return {
+    label: `${tool.name} - ${tool.description}${bound ? '（已绑定）' : ''}`,
+    value: tool.id,
+    disabled: bound,
+  }
+}))
 
 function onTypeChange() {
   if (formModel.value.type === 'dir') {

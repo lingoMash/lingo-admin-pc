@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UserProfileModal from '@/components/custom/UserProfileModal.vue'
 import { useAuthStore } from '@/store'
 import { renderIcon } from '@/utils/icon'
 import IconBookOpen from '~icons/icon-park-outline/book-open'
@@ -9,7 +10,7 @@ import IconUser from '~icons/icon-park-outline/user'
 const { t } = useI18n()
 
 const { userInfo, logout } = useAuthStore()
-const router = useRouter()
+const profileModalRef = ref<InstanceType<typeof UserProfileModal>>()
 
 const options = computed(() => {
   return [
@@ -61,7 +62,7 @@ function handleSelect(key: string | number) {
     })
   }
   if (key === 'userCenter')
-    router.push('/user-center')
+    profileModalRef.value?.open()
 
   if (key === 'guthub')
     window.open('https://github.com/chansee97/nova-admin')
@@ -83,7 +84,7 @@ function handleSelect(key: string | number) {
     <n-avatar
       round
       class="cursor-pointer"
-      :src="userInfo?.avatar"
+      :src="userInfo?.avatarUrl || userInfo?.avatar"
     >
       <template #fallback>
         <div class="wh-full flex-center">
@@ -92,6 +93,7 @@ function handleSelect(key: string | number) {
       </template>
     </n-avatar>
   </n-dropdown>
+  <UserProfileModal ref="profileModalRef" />
 </template>
 
 <style scoped></style>

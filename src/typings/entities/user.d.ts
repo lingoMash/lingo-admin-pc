@@ -17,6 +17,8 @@ namespace Entity {
     userName?: string
     /* 用户头像 */
     avatar?: string
+    /* 头像访问链接（按头像文件 id 签名生成，带时效） */
+    avatarUrl?: string | null
     /* 用户性别 */
     gender?: 0 | 1
     /* 用户邮箱 */

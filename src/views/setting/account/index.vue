@@ -5,7 +5,7 @@ import { useBoolean, useDict, usePermission } from '@/hooks'
 import { deleteUser, fetchDepts, fetchUserPage, updateUserStatus } from '@/service'
 import { useAuthStore } from '@/store'
 import { $t } from '@/utils/i18n'
-import { NButton, NFlex, NPopconfirm, NSpace, NSwitch, NTag } from 'naive-ui'
+import { NAvatar, NButton, NFlex, NPopconfirm, NSpace, NSwitch, NTag } from 'naive-ui'
 import ResetPasswordModal from './components/ResetPasswordModal.vue'
 import TableModal from './components/TableModal.vue'
 
@@ -122,6 +122,19 @@ async function handleDelete(row: Entity.User) {
 }
 
 const columns = computed<DataTableColumns<Entity.User>>(() => [
+  {
+    title: $t('system.user.avatar'),
+    align: 'center',
+    key: 'avatar',
+    width: '76px',
+    render: row => (
+      <NAvatar round size={32} src={row.avatarUrl || row.avatar || undefined}>
+        {{
+          fallback: () => <span>{(row.nickname || row.userName || '?').slice(0, 1)}</span>,
+        }}
+      </NAvatar>
+    ),
+  },
   {
     title: $t('system.user.userName'),
     align: 'center',
@@ -322,7 +335,7 @@ const columns = computed<DataTableColumns<Entity.User>>(() => [
             :columns="columns"
             :data="listData"
             :loading="loading"
-            :scroll-x="1400"
+            :scroll-x="1480"
             size="small"
           />
           <Pagination :count="count" @change="changePage" />

@@ -294,21 +294,23 @@ export function deleteMenu(id: string) {
   return request.Delete<Service.ResponseResult<null>>(`/system/menus/${id}`)
 }
 
-/** 已注册工具列表（按钮绑定选择） */
-export function fetchTools() {
-  return request.Get<Service.ResponseResult<Entity.Tool[]>>('/system/tools')
+/** 按钮绑定候选：全部已注册工具（平铺） */
+export function fetchToolOptions() {
+  return request.Get<Service.ResponseResult<Entity.Tool[]>>('/system/tools/options')
 }
 
-/** 工具管理列表入参：name 按名称/描述模糊匹配，status=all 查看全部 */
+/** 工具管理列表入参：name 按名称/描述模糊匹配，status=all 查看全部，分页以功能模块为单位 */
 export interface ToolListParams {
   name?: string
   exposure?: string
   status?: 'all' | 'registered' | 'disabled'
+  page?: number
+  pageSize?: number
 }
 
-/** 工具管理列表 */
-export function fetchToolList(params?: ToolListParams) {
-  return request.Get<Service.ResponseResult<Entity.Tool[]>>('/system/tools', { params })
+/** 工具管理列表：按功能模块分组分页，total 为模块数 */
+export function fetchToolPage(params?: ToolListParams) {
+  return request.Get<Service.ResponseResult<{ total: number, list: Entity.ToolModuleGroup[] }>>('/system/tools', { params })
 }
 
 /** 工具详情（含 input / output schema） */
@@ -329,4 +331,81 @@ export function deleteTool(id: string) {
 /** 在线调用测试：复用统一网关的鉴权、校验与审计 */
 export function testTool(id: string, params: Record<string, any>) {
   return request.Post<Service.ResponseResult<any>>(`/system/tools/${id}/test`, params)
+}
+
+/** 登录日志分页入参 */
+export interface LoginLogListParams {
+  page?: number
+  pageSize?: number
+  userName?: string
+  status?: 0 | 1
+}
+
+/** 登录日志分页查询（结果按调用者数据范围收窄） */
+export function fetchLoginLogs(params?: LoginLogListParams) {
+  return request.Get<Service.ResponseResult<{ total: number, list: Entity.LoginLog[] }>>('/logs/login', { params })
+}
+
+/** 操作日志分页入参 */
+export interface OperLogListParams {
+  page?: number
+  pageSize?: number
+  operatorId?: string
+  module?: string
+  action?: string
+}
+
+/** 操作日志分页查询（结果按调用者数据范围收窄） */
+export function fetchOperLogs(params?: OperLogListParams) {
+  return request.Get<Service.ResponseResult<{ total: number, list: Entity.OperLog[] }>>('/logs/oper', { params })
+}
+
+/** 配置参数新增入参 */
+export interface ConfigCreatePayload {
+  key: string
+  name: string
+  value?: string
+  remark?: string | null
+  status?: 0 | 1
+}
+
+/** 配置参数编辑入参：参数键不可修改 */
+export interface ConfigUpdatePayload {
+  name: string
+  value?: string
+  remark?: string | null
+  status?: 0 | 1
+}
+
+/** 配置参数分页入参 */
+export interface ConfigListParams {
+  page?: number
+  pageSize?: number
+  keyword?: string
+  status?: 0 | 1
+}
+
+/** 配置参数分页查询：keyword 匹配参数键或名称 */
+export function fetchConfigPage(params?: ConfigListParams) {
+  return request.Get<Service.ResponseResult<{ total: number, list: Entity.Config[] }>>('/system/configs', { params })
+}
+
+/** 按 key 查询启用中的配置参数（服务端读取命中缓存） */
+export function fetchConfigByKey(key: string) {
+  return request.Get<Service.ResponseResult<Entity.Config>>(`/system/configs/${encodeURIComponent(key)}`)
+}
+
+/** 新增配置参数 */
+export function createConfig(data: ConfigCreatePayload) {
+  return request.Post<Service.ResponseResult<Entity.Config>>('/system/configs', data)
+}
+
+/** 编辑配置参数（写成功后服务端使该键缓存失效） */
+export function updateConfig(id: string, data: ConfigUpdatePayload) {
+  return request.Put<Service.ResponseResult<Entity.Config>>(`/system/configs/${id}`, data)
+}
+
+/** 删除配置参数 */
+export function deleteConfig(id: string) {
+  return request.Delete<Service.ResponseResult<null>>(`/system/configs/${id}`)
 }

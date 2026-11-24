@@ -1,7 +1,7 @@
 <script setup lang="tsx">
 import type { DataTableColumns } from 'naive-ui'
 import { useBoolean, useDict, usePermission } from '@/hooks'
-import { deleteMenu, fetchMenus, fetchTools } from '@/service'
+import { deleteMenu, fetchMenus, fetchToolOptions } from '@/service'
 import { arrayToTree, createIcon } from '@/utils'
 import { NButton, NPopconfirm, NSpace, NTag } from 'naive-ui'
 import { renderProCopyableText } from 'pro-naive-ui'
@@ -38,7 +38,7 @@ async function getMenus() {
 }
 
 async function getTools() {
-  const res = await fetchTools()
+  const res = await fetchToolOptions()
   if (res.isSuccess)
     tools.value = res.data ?? []
 }

@@ -120,7 +120,7 @@ const { userInfo } = useAuthStore()
                 <n-avatar
                   round
                   :size="48"
-                  :src="userInfo?.avatar"
+                  :src="userInfo?.avatarUrl || userInfo?.avatar"
                 />
               </template>
               <n-thing
@@ -134,7 +134,7 @@ const { userInfo } = useAuthStore()
                 <n-avatar
                   round
                   :size="48"
-                  :src="userInfo?.avatar"
+                  :src="userInfo?.avatarUrl || userInfo?.avatar"
                 />
               </template>
               <n-thing
@@ -148,7 +148,7 @@ const { userInfo } = useAuthStore()
                 <n-avatar
                   round
                   :size="48"
-                  :src="userInfo?.avatar"
+                  :src="userInfo?.avatarUrl || userInfo?.avatar"
                 />
               </template>
               <n-thing
@@ -162,7 +162,7 @@ const { userInfo } = useAuthStore()
                 <n-avatar
                   round
                   :size="48"
-                  :src="userInfo?.avatar"
+                  :src="userInfo?.avatarUrl || userInfo?.avatar"
                 />
               </template>
               <n-thing

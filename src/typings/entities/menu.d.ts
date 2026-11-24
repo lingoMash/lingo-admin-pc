@@ -29,6 +29,8 @@ namespace Entity {
   interface Tool {
     id: string
     name: string
+    /** 功能模块：工具名首段（如 user.create → user） */
+    module?: string
     description: string
     exposure: string
     status: string
@@ -42,5 +44,11 @@ namespace Entity {
     version?: string
     /** 仅超级管理员可用 */
     superOnly?: boolean
+  }
+
+  /** 工具管理列表：一个功能模块分组 */
+  interface ToolModuleGroup {
+    module: string
+    tools: Entity.Tool[]
   }
 }

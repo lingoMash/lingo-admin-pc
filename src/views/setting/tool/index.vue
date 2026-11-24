@@ -1,16 +1,18 @@
 <script setup lang="tsx">
 import type { DataTableColumns } from 'naive-ui'
 import { useBoolean, useDict, usePermission } from '@/hooks'
-import { deleteTool, fetchToolDetail, fetchToolList, testTool, updateToolStatus } from '@/service'
+import { deleteTool, fetchToolDetail, fetchToolPage, testTool, updateToolStatus } from '@/service'
 import { $t } from '@/utils/i18n'
 import {
   NButton,
   NCode,
   NDescriptions,
   NDescriptionsItem,
+  NEmpty,
   NFlex,
   NInput,
   NModal,
+  NPagination,
   NPopconfirm,
   NSelect,
   NSpace,
@@ -23,7 +25,10 @@ const { hasTool } = usePermission()
 const { label, options: dictOptions } = useDict()
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 
-const tools = ref<Entity.Tool[]>([])
+const groups = ref<Entity.ToolModuleGroup[]>([])
+const totalModules = ref(0)
+const page = ref(1)
+const pageSize = ref(10)
 const searchModel = reactive<{
   name: string
   exposure: string | null
@@ -52,24 +57,47 @@ onMounted(() => {
 async function getTools() {
   startLoading()
   try {
-    const res = await fetchToolList({
+    const res = await fetchToolPage({
       name: searchModel.name.trim() || undefined,
       exposure: searchModel.exposure ?? undefined,
       status: searchModel.status,
+      page: page.value,
+      pageSize: pageSize.value,
     })
-    if (res.isSuccess)
-      tools.value = res.data ?? []
+    if (res.isSuccess) {
+      groups.value = res.data?.list ?? []
+      totalModules.value = res.data?.total ?? 0
+    }
   }
   finally {
     endLoading()
   }
 }
 
+function searchTools() {
+  page.value = 1
+  getTools()
+}
+
 function resetSearch() {
   searchModel.name = ''
   searchModel.exposure = null
   searchModel.status = 'all'
+  page.value = 1
   getTools()
+}
+
+function changePage(nextPage: number, size: number) {
+  page.value = nextPage
+  pageSize.value = size
+  getTools()
+}
+
+/** 功能模块中文名：未配置时回退为工具名前缀 */
+function moduleLabel(module: string) {
+  const key = `system.tool.modules.${module}`
+  const text = $t(key)
+  return text === key ? module : text
 }
 
 const exposureTagType: Record<string, NaiveUI.ThemeColor> = {
@@ -272,7 +300,7 @@ const columns: DataTableColumns<Entity.Tool> = [
           clearable
           style="width: 220px"
           :placeholder="$t('system.tool.searchName')"
-          @keyup.enter="getTools"
+          @keyup.enter="searchTools"
         />
         <NSelect
           v-model:value="searchModel.exposure"
@@ -286,7 +314,7 @@ const columns: DataTableColumns<Entity.Tool> = [
           style="width: 160px"
           :options="statusOptions"
         />
-        <NButton type="primary" @click="getTools">
+        <NButton type="primary" @click="searchTools">
           {{ $t('common.search') }}
         </NButton>
         <NButton secondary @click="resetSearch">
@@ -304,14 +332,41 @@ const columns: DataTableColumns<Entity.Tool> = [
       </NButton>
     </template>
 
-    <n-data-table
-      :row-key="(row: Entity.Tool) => row.id"
-      :columns="columns"
-      :data="tools"
-      :loading="loading"
-      size="small"
-      :scroll-x="1200"
-    />
+    <div class="tool-groups">
+      <section v-for="group in groups" :key="group.module" class="module-group">
+        <div class="module-header">
+          <span class="module-title">{{ moduleLabel(group.module) }}</span>
+          <span class="module-name">{{ group.module }}</span>
+          <NTag size="small" type="info" round>
+            {{ group.tools.length }}
+          </NTag>
+        </div>
+        <n-data-table
+          :row-key="(row: Entity.Tool) => row.id"
+          :columns="columns"
+          :data="group.tools"
+          :loading="loading"
+          size="small"
+          :scroll-x="1200"
+        />
+      </section>
+      <NEmpty v-if="!loading && groups.length === 0" :description="$t('system.tool.empty')" />
+    </div>
+
+    <div v-if="totalModules > 0" class="pager">
+      <span class="pager-tip">
+        {{ $t('system.tool.moduleTotal', { total: totalModules }) }}
+      </span>
+      <NPagination
+        :page="page"
+        :page-size="pageSize"
+        :item-count="totalModules"
+        :page-sizes="[10, 20, 50]"
+        show-size-picker
+        @update:page="(value: number) => changePage(value, pageSize)"
+        @update:page-size="(value: number) => changePage(1, value)"
+      />
+    </div>
 
     <NModal
       v-model:show="detailVisible"
@@ -398,6 +453,42 @@ const columns: DataTableColumns<Entity.Tool> = [
 </template>
 
 <style scoped>
+.tool-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.module-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.module-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.module-name {
+  color: #999;
+  font-size: 12px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.pager-tip {
+  color: #999;
+  font-size: 12px;
+}
+
 .schema-title {
   margin: 16px 0 8px;
   font-weight: 600;

@@ -11,9 +11,10 @@ type ErrorStatus = keyof typeof ERROR_STATUS
 /**
  * @description: 处理请求成功，但返回后端服务器报错
  * @param {Response} response
+ * @param {boolean} silent 后台静默请求不弹提示（如实时通道票据）
  * @return {*}
  */
-export function handleResponseError(response: Response) {
+export function handleResponseError(response: Response, silent = false) {
   const error: Service.RequestError = {
     errorType: 'Response Error',
     code: 0,
@@ -24,7 +25,8 @@ export function handleResponseError(response: Response) {
   const message = ERROR_STATUS[errorCode] || ERROR_STATUS.default
   Object.assign(error, { code: errorCode, message })
 
-  showError(error)
+  if (!silent)
+    showError(error)
 
   return error
 }
@@ -33,9 +35,10 @@ export function handleResponseError(response: Response) {
  * @description:
  * @param {Record} data 接口返回的后台数据
  * @param {Service} config 后台字段配置
+ * @param {boolean} silent 后台静默请求不弹提示（如实时通道票据）
  * @return {*}
  */
-export function handleBusinessError(data: Record<string, any>, config: Required<Service.BackendConfig>) {
+export function handleBusinessError(data: Record<string, any>, config: Required<Service.BackendConfig>, silent = false) {
   const { codeKey, msgKey } = config
   const error: Service.RequestError = {
     errorType: 'Business Error',
@@ -44,7 +47,8 @@ export function handleBusinessError(data: Record<string, any>, config: Required<
     data: data.data,
   }
 
-  showError(error)
+  if (!silent)
+    showError(error)
 
   return error
 }

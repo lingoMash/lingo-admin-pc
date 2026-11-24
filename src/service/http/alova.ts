@@ -107,11 +107,11 @@ export function createAlovaInstance(
             return handleServiceResult(apiData)
 
           // 业务请求失败
-          const errorResult = handleBusinessError(apiData, _backendConfig)
+          const errorResult = handleBusinessError(apiData, _backendConfig, Boolean(method.meta?.silentError))
           return handleServiceResult(errorResult, false)
         }
         // 接口请求失败
-        const errorResult = handleResponseError(response)
+        const errorResult = handleResponseError(response, Boolean(method.meta?.silentError))
         return handleServiceResult(errorResult, false)
       },
       onError: (error, method) => {
@@ -121,7 +121,8 @@ export function createAlovaInstance(
         const message = networkError
           ? $t('http.network')
           : `[${method.type}] - [${method.url}] - ${(error as Error).message}`
-        showRequestError(message, networkError)
+        if (!method.meta?.silentError)
+          showRequestError(message, networkError)
 
         // 返回统一失败结构，避免调用方解构 undefined 再次抛错
         return handleServiceResult({ code: 0, message, data: null }, false)

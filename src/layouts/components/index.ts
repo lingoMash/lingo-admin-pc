@@ -8,6 +8,7 @@ import Breadcrumb from './header/Breadcrumb.vue'
 import CollapaseButton from './header/CollapaseButton.vue'
 import FullScreen from './header/FullScreen.vue'
 import Notices from './header/Notices.vue'
+import RealtimePush from './header/RealtimePush.vue'
 import Search from './header/Search.vue'
 import UserCenter from './header/UserCenter.vue'
 
@@ -21,6 +22,7 @@ export {
   Logo,
   MobileDrawer,
   Notices,
+  RealtimePush,
   Search,
   Setting,
   SettingDrawer,

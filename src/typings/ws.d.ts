@@ -44,9 +44,14 @@ declare namespace Ws {
     message: string
   }
 
-  /** 系统通知负载（system.notice；具体字段由消息中心定义，未识别字段原样保留） */
+  /** 系统通知负载（system.notice）：字段与通知中心 Entity.Message 对齐，未识别字段原样保留 */
   interface NoticePayload {
     level?: 'info' | 'success' | 'warning' | 'error'
+    /** 通知中心分组：0 通知 / 1 消息 / 2 待办 */
+    type?: 0 | 1 | 2
+    icon?: string
+    tagTitle?: string
+    tagType?: 'error' | 'info' | 'success' | 'warning'
     title?: string
     content?: string
     [key: string]: unknown

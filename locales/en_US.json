@@ -14,7 +14,8 @@
     "delete": "Delete",
     "submit": "Submit",
     "save": "Save",
-    "actions": "Actions"
+    "actions": "Actions",
+    "noData": "No data"
   },
   "app": {
     "loginOut": "Login out",
@@ -72,6 +73,32 @@
     "mixedTwoColumnLayout": "Mixed two column layout",
     "sidebarLayout": "Sidebar layout",
     "mixedSidebarLayout": "Mixed sidebar layout"
+  },
+  "realtime": {
+    "pushTitle": "Message push",
+    "scope": "Scope",
+    "scopeAll": "All online",
+    "scopeUser": "Specific user",
+    "userId": "User ID",
+    "userIdPlaceholder": "Enter user ID",
+    "messageType": "Category",
+    "subtype": "Subtype",
+    "payload": "Payload (JSON)",
+    "send": "Send",
+    "resetExample": "Reset example",
+    "onlineUsers": "Online users",
+    "onlineConnections": "Online connections",
+    "delivered": "Delivered",
+    "sent": "Sent to {count} connection(s)",
+    "invalidJson": "Payload must be a valid JSON object",
+    "userIdRequired": "Please enter the target user ID",
+    "typeSystem": "System message (system)",
+    "typeChat": "Chat message (chat)",
+    "exampleNoticeTitle": "System notice example",
+    "exampleNoticeContent": "A test notice pushed through WebSocket",
+    "exampleError": "A test system error",
+    "exampleDelta": "A streamed content chunk",
+    "exampleChatError": "Chat is not enabled yet"
   },
   "login": {
     "signInTitle": "Login",

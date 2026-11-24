@@ -6,12 +6,15 @@ const { list } = defineProps<Props>()
 
 const emit = defineEmits<Emits>()
 interface Emits {
-  (e: 'read', val: number): void
+  (e: 'read', val: string): void
 }
 </script>
 
 <template>
-  <n-scrollbar style="height: 400px">
+  <div v-if="!list?.length" class="py-40px">
+    <n-empty size="small" :description="$t('common.noData')" />
+  </div>
+  <n-scrollbar v-else style="height: 400px">
     <n-list hoverable clickable>
       <n-list-item v-for="(item) in list" :key="item.id" @click="emit('read', item.id)">
         <n-thing content-indented :class="{ 'opacity-30': item.isRead }">

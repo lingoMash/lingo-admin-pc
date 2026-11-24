@@ -14,7 +14,8 @@
     "delete": "删除",
     "submit": "提交",
     "save": "保存",
-    "actions": "操作"
+    "actions": "操作",
+    "noData": "暂无数据"
   },
   "app": {
     "loginOut": "退出登录",
@@ -72,6 +73,32 @@
     "mixedTwoColumnLayout": "混合双栏布局",
     "sidebarLayout": "侧边栏布局",
     "mixedSidebarLayout": "双栏布局"
+  },
+  "realtime": {
+    "pushTitle": "消息推送",
+    "scope": "推送范围",
+    "scopeAll": "全部在线",
+    "scopeUser": "指定用户",
+    "userId": "用户 ID",
+    "userIdPlaceholder": "请输入用户 ID",
+    "messageType": "一级分类",
+    "subtype": "子分类",
+    "payload": "消息内容（JSON）",
+    "send": "发送",
+    "resetExample": "重置示例",
+    "onlineUsers": "在线用户",
+    "onlineConnections": "在线连接",
+    "delivered": "已送达",
+    "sent": "已推送，送达 {count} 个连接",
+    "invalidJson": "消息内容必须是合法 JSON 对象",
+    "userIdRequired": "请填写指定用户 ID",
+    "typeSystem": "系统消息（system）",
+    "typeChat": "聊天消息（chat）",
+    "exampleNoticeTitle": "系统通知示例",
+    "exampleNoticeContent": "这是一条通过 WebSocket 推送的测试通知",
+    "exampleError": "这是一条测试错误",
+    "exampleDelta": "这是一段流式内容",
+    "exampleChatError": "聊天能力尚未启用"
   },
   "http": {
     "network": "无法连接服务器，请检查网络或稍后重试",

@@ -101,11 +101,19 @@ export class WsClient {
   }
 
   /** 聊天消息上行：返回的消息 id 可直接用于关联后续 delta / done */
-  sendChatMessage(content: string, options: { sessionId?: string, requestId?: string } = {}) {
+  sendChatMessage(
+    content: string,
+    options: { conversationId?: string, requestId?: string, attachments?: Ws.ChatAttachmentRef[] } = {},
+  ) {
+    const payload: Ws.ChatMessagePayload = {
+      content,
+      ...(options.conversationId ? { conversationId: options.conversationId } : {}),
+      ...(options.attachments?.length ? { attachments: options.attachments } : {}),
+    }
     return this.send(
       MESSAGE_TYPE.CHAT,
       CHAT_SUBTYPE.MESSAGE,
-      { content, sessionId: options.sessionId },
+      payload,
       options.requestId,
     )
   }

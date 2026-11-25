@@ -8,7 +8,6 @@ import {
   Logo,
   MobileDrawer,
   Notices,
-  RealtimePush,
   Search,
   Setting,
   SettingDrawer,
@@ -110,7 +109,6 @@ const hidenCollapaseButton = computed(() => ['horizontal'].includes(layoutMode.v
         <template v-else>
           <Search />
           <Notices />
-          <RealtimePush />
           <FullScreen />
           <DarkModeSwitch />
           <LangsSwitch />

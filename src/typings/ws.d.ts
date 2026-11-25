@@ -57,22 +57,83 @@ declare namespace Ws {
     [key: string]: unknown
   }
 
+  /** 会话摘要：列表、开始与历史共用 */
+  interface ChatConversation {
+    id: string
+    title: string
+    /** 最后消息时间（毫秒时间戳） */
+    lastMessageAt: number
+  }
+
+  /** 上行附件引用：只传文件 id 与可选展示路径 */
+  interface ChatAttachmentRef {
+    fileId: string
+    /** 文件夹内相对路径，仅用于展示 */
+    path?: string
+  }
+
+  /** 附件展示快照：fileUrl 由服务端按调用者范围补齐，null 表示不可用 */
+  interface ChatAttachment {
+    fileId: string
+    name: string
+    mime?: string | null
+    size: number
+    path?: string | null
+    batchId?: string | null
+    fileUrl?: string | null
+  }
+
   /** 聊天上行负载 */
   interface ChatMessagePayload {
-    sessionId?: string
+    conversationId?: string
     content: string
+    /** 本条消息携带的附件 */
+    attachments?: ChatAttachmentRef[]
   }
 
   /** 聊天增量负载 */
   interface ChatDeltaPayload {
-    sessionId?: string
+    conversationId?: string
     content: string
   }
 
   /** 聊天完成负载 */
   interface ChatDonePayload {
-    sessionId?: string
+    conversationId?: string
     finishReason?: string
+  }
+
+  /** 回复开始负载：新会话在此拿到 id 与初始标题 */
+  interface ChatStartedPayload {
+    conversation: ChatConversation
+  }
+
+  /** 会话列表负载 */
+  interface ChatConversationsPayload {
+    conversations: ChatConversation[]
+  }
+
+  /** 历史消息 */
+  interface ChatHistoryMessage {
+    id: string
+    role: string
+    content: string
+    /** 毫秒时间戳 */
+    createdAt: number
+    /** 消息附件；旧服务端可能缺省 */
+    attachments: ChatAttachment[]
+  }
+
+  /** 会话历史负载 */
+  interface ChatHistoryPayload {
+    conversation: ChatConversation
+    messages: ChatHistoryMessage[]
+  }
+
+  /** 会话标题更新负载 */
+  interface ChatConversationTitlePayload {
+    conversationId: string
+    title: string
   }
 
   /** 聊天错误负载 */
@@ -90,6 +151,10 @@ declare namespace Ws {
     'chat.delta': ChatDeltaPayload
     'chat.done': ChatDonePayload
     'chat.error': ChatErrorPayload
+    'chat.started': ChatStartedPayload
+    'chat.conversations': ChatConversationsPayload
+    'chat.history': ChatHistoryPayload
+    'chat.conversation.title': ChatConversationTitlePayload
   }
 
   /** 一次性连接票据 */

@@ -84,7 +84,7 @@ export function parseChatDeltaPayload(message: Ws.Envelope): Ws.ChatDeltaPayload
   if (!data || typeof data.content !== 'string')
     return null
   return {
-    sessionId: typeof data.sessionId === 'string' ? data.sessionId : undefined,
+    conversationId: typeof data.conversationId === 'string' ? data.conversationId : undefined,
     content: data.content,
   }
 }
@@ -95,7 +95,7 @@ export function parseChatDonePayload(message: Ws.Envelope): Ws.ChatDonePayload {
   if (!data)
     return {}
   return {
-    sessionId: typeof data.sessionId === 'string' ? data.sessionId : undefined,
+    conversationId: typeof data.conversationId === 'string' ? data.conversationId : undefined,
     finishReason: typeof data.finishReason === 'string' ? data.finishReason : undefined,
   }
 }
@@ -108,6 +108,90 @@ export function parseChatErrorPayload(message: Ws.Envelope): Ws.ChatErrorPayload
   return {
     code: data.code,
     message: typeof data.message === 'string' ? data.message : '',
+  }
+}
+
+/** 归一化回复开始负载；缺少会话摘要时返回 null */
+export function parseChatStartedPayload(message: Ws.Envelope): Ws.ChatStartedPayload | null {
+  const data = asRecord(message.data)
+  const conversation = data ? parseConversation(data.conversation) : null
+  return conversation ? { conversation } : null
+}
+
+/** 归一化会话列表负载；非法条目逐条丢弃 */
+export function parseChatConversationsPayload(message: Ws.Envelope): Ws.ChatConversationsPayload | null {
+  const data = asRecord(message.data)
+  if (!data || !Array.isArray(data.conversations))
+    return null
+  const conversations = data.conversations
+    .map(parseConversation)
+    .filter((item): item is Ws.ChatConversation => item !== null)
+  return { conversations }
+}
+
+/** 归一化会话历史负载 */
+export function parseChatHistoryPayload(message: Ws.Envelope): Ws.ChatHistoryPayload | null {
+  const data = asRecord(message.data)
+  if (!data)
+    return null
+  const conversation = parseConversation(data.conversation)
+  if (!conversation || !Array.isArray(data.messages))
+    return null
+  const messages = data.messages
+    .map(parseHistoryMessage)
+    .filter((item): item is Ws.ChatHistoryMessage => item !== null)
+  return { conversation, messages }
+}
+
+/** 归一化会话标题更新负载 */
+export function parseChatConversationTitlePayload(message: Ws.Envelope): Ws.ChatConversationTitlePayload | null {
+  const data = asRecord(message.data)
+  if (!data || typeof data.conversationId !== 'string' || typeof data.title !== 'string')
+    return null
+  return { conversationId: data.conversationId, title: data.title }
+}
+
+function parseConversation(value: unknown): Ws.ChatConversation | null {
+  const data = asRecord(value)
+  if (!data || typeof data.id !== 'string' || !data.id || typeof data.title !== 'string')
+    return null
+  return {
+    id: data.id,
+    title: data.title,
+    lastMessageAt: typeof data.lastMessageAt === 'number' ? data.lastMessageAt : 0,
+  }
+}
+
+function parseHistoryMessage(value: unknown): Ws.ChatHistoryMessage | null {
+  const data = asRecord(value)
+  if (!data || typeof data.id !== 'string' || typeof data.role !== 'string' || typeof data.content !== 'string')
+    return null
+  return {
+    id: data.id,
+    role: data.role,
+    content: data.content,
+    createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
+    attachments: Array.isArray(data.attachments)
+      ? data.attachments
+          .map(parseChatAttachment)
+          .filter((item): item is Ws.ChatAttachment => item !== null)
+      : [],
+  }
+}
+
+/** 归一化附件快照；缺少 id / 名称的条目直接丢弃 */
+function parseChatAttachment(value: unknown): Ws.ChatAttachment | null {
+  const data = asRecord(value)
+  if (!data || typeof data.fileId !== 'string' || !data.fileId || typeof data.name !== 'string')
+    return null
+  return {
+    fileId: data.fileId,
+    name: data.name,
+    mime: typeof data.mime === 'string' ? data.mime : null,
+    size: typeof data.size === 'number' ? data.size : 0,
+    path: typeof data.path === 'string' ? data.path : null,
+    batchId: typeof data.batchId === 'string' ? data.batchId : null,
+    fileUrl: typeof data.fileUrl === 'string' ? data.fileUrl : null,
   }
 }
 

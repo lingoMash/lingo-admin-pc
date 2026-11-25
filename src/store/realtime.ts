@@ -1,9 +1,14 @@
+import { fetchAttachmentLinks } from '@/service'
 import {
   CHAT_SUBTYPE,
   MESSAGE_TYPE,
+  parseChatConversationsPayload,
+  parseChatConversationTitlePayload,
   parseChatDeltaPayload,
   parseChatDonePayload,
   parseChatErrorPayload,
+  parseChatHistoryPayload,
+  parseChatStartedPayload,
   parseNoticePayload,
   parsePongPayload,
   parseReadyPayload,
@@ -16,15 +21,23 @@ import { local } from '@/utils'
 /** 系统通知保留上限，避免长时间在线无限增长 */
 const MAX_NOTICES = 50
 
+/** 会话列表项 */
+export interface RealtimeConversation {
+  id: string
+  title: string
+  lastMessageAt: number
+}
+
 export interface RealtimeChatMessage {
-  /** 上行消息请求 id（助手消息与requestId一致），用于关联 delta / done / error */
+  /** 上行消息请求 id（助手消息与 requestId 一致），用于关联 delta / done / error */
   id: string
   role: 'user' | 'assistant'
   content: string
   status: 'pending' | 'streaming' | 'done' | 'error'
-  sessionId?: string
   error?: Ws.ChatErrorPayload | Ws.ErrorPayload
   ts: number
+  /** 消息附件：用户消息为上传后的展示快照，历史消息由服务端下发 */
+  attachments?: Ws.ChatAttachment[]
 }
 
 interface RealtimeState {
@@ -40,11 +53,17 @@ interface RealtimeState {
   lastError: Ws.ErrorPayload | null
   /** 未识别消息计数：用于观察新旧端协议差异，不打断连接 */
   unhandledCount: number
-  /** 聊天会话（当前单会话，后续大模型对话接入时扩展为多会话） */
+  /** 多会话聊天：会话列表、当前会话与消息 */
   chat: {
-    sessionId: string | null
-    busy: boolean
+    conversations: RealtimeConversation[]
+    /** 当前会话 id；null 表示尚未落库的新会话草稿 */
+    activeId: string | null
     messages: RealtimeChatMessage[]
+    busy: boolean
+    /** 是否已完成首次会话列表加载：避免重连时覆盖用户正在编辑的新会话 */
+    initialized: boolean
+    /** 最近一次会话级错误（列表 / 打开 / 发送失败） */
+    lastError: Ws.ChatErrorPayload | null
   }
 }
 
@@ -60,9 +79,12 @@ export const useRealtimeStore = defineStore('realtime-store', {
     lastError: null,
     unhandledCount: 0,
     chat: {
-      sessionId: null,
-      busy: false,
+      conversations: [],
+      activeId: null,
       messages: [],
+      busy: false,
+      initialized: false,
+      lastError: null,
     },
   }),
   getters: {
@@ -91,43 +113,111 @@ export const useRealtimeStore = defineStore('realtime-store', {
       this.notices = []
       this.lastError = null
       this.unhandledCount = 0
-      this.chat = { sessionId: null, busy: false, messages: [] }
+      this.chat = {
+        conversations: [],
+        activeId: null,
+        messages: [],
+        busy: false,
+        initialized: false,
+        lastError: null,
+      }
+    },
+
+    /** 请求会话列表；连接建立与重连后调用 */
+    requestConversations() {
+      wsClient.send(MESSAGE_TYPE.CHAT, CHAT_SUBTYPE.CONVERSATION_LIST)
+    },
+
+    /** 新建会话：清空当前视图，首条消息由服务端创建会话并下发 id */
+    newConversation() {
+      if (this.chat.busy)
+        return false
+      this.chat.activeId = null
+      this.chat.messages = []
+      this.chat.lastError = null
+      return true
+    },
+
+    /** 打开会话并拉取历史；回复进行中不允许切换，避免增量落到错误会话 */
+    openConversation(id: string) {
+      if (this.chat.busy)
+        return false
+      if (this.chat.activeId === id && this.chat.messages.length)
+        return true
+      this.chat.activeId = id
+      this.chat.messages = []
+      this.chat.lastError = null
+      this.requestHistory(id)
+      return true
+    },
+
+    requestHistory(id: string) {
+      wsClient.send(MESSAGE_TYPE.CHAT, CHAT_SUBTYPE.CONVERSATION_OPEN, { conversationId: id })
     },
 
     /**
      * 发送聊天消息：用户消息与助手占位同时入列，
      * 后续 chat.delta / done / error 按 `requestId` 回填助手消息。
      */
-    sendChat(content: string, options: { sessionId?: string } = {}) {
+    sendChat(content: string, attachments: Ws.ChatAttachment[] = []) {
       const text = content.trim()
-      if (!text || !local.get('accessToken'))
+      if ((!text && !attachments.length) || !local.get('accessToken'))
         return null
 
       this.connect()
-      const sessionId = options.sessionId ?? this.chat.sessionId ?? undefined
-      if (sessionId)
-        this.chat.sessionId = sessionId
-
-      const requestId = wsClient.sendChatMessage(text, { sessionId })
+      this.chat.lastError = null
+      const conversationId = this.chat.activeId ?? undefined
+      // 上行只带文件 id 与展示路径，名称 / 类型 / 大小由服务端按文件记录补全
+      const refs = attachments.map(item => ({
+        fileId: item.fileId,
+        ...(item.path ? { path: item.path } : {}),
+      }))
+      const requestId = wsClient.sendChatMessage(text, { conversationId, attachments: refs })
       const now = Date.now()
       this.chat.messages.push({
         id: `${requestId}-user`,
         role: 'user',
         content: text,
         status: 'done',
-        sessionId,
         ts: now,
+        ...(attachments.length ? { attachments } : {}),
       })
       this.chat.messages.push({
         id: requestId,
         role: 'assistant',
         content: '',
         status: 'pending',
-        sessionId,
         ts: now,
       })
       this.chat.busy = true
       return requestId
+    },
+
+    /** 刷新当前消息附件的签名链接：窗口重新聚焦时调用，链接过期不重拉整个历史 */
+    async refreshAttachmentLinks() {
+      const ids = new Set<string>()
+      for (const message of this.chat.messages) {
+        for (const file of message.attachments ?? [])
+          ids.add(file.fileId)
+      }
+      if (!ids.size)
+        return
+      try {
+        const res = await fetchAttachmentLinks([...ids])
+        if (!res.isSuccess || !res.data)
+          return
+        const urls = new Map(res.data.files.map(item => [item.fileId, item.url]))
+        for (const message of this.chat.messages) {
+          for (const file of message.attachments ?? []) {
+            const url = urls.get(file.fileId)
+            if (url)
+              file.fileUrl = url
+          }
+        }
+      }
+      catch {
+        // 链接刷新失败不打断聊天：保留旧链接，下次聚焦再试
+      }
     },
 
     /** 取消当前待回复的聊天请求 */
@@ -139,7 +229,7 @@ export const useRealtimeStore = defineStore('realtime-store', {
       wsClient.send(
         MESSAGE_TYPE.CHAT,
         CHAT_SUBTYPE.CANCEL,
-        { sessionId: this.chat.sessionId },
+        { conversationId: this.chat.activeId },
         target.id,
       )
       target.status = 'error'
@@ -148,18 +238,20 @@ export const useRealtimeStore = defineStore('realtime-store', {
       return true
     },
 
-    clearChat() {
-      this.chat = { sessionId: null, busy: false, messages: [] }
-    },
-
     /** 绑定连接状态与全部消息；只执行一次 */
     bind() {
       if (bound)
         return
       bound = true
       this.status = wsClient.currentStatus
+      if (this.status === 'open')
+        this.requestConversations()
       wsClient.onStatusChange((status) => {
         this.status = status
+        if (status === 'open') {
+          // 重连后刷新会话列表与当前会话历史，避免错过离线期间的模型回复
+          this.requestConversations()
+        }
         // 连接最终关闭时，仍在等待回复的消息不会再有结果，统一标记失败
         if (status === 'closed' && this.chat.busy) {
           const target = this.currentAssistant()
@@ -232,37 +324,99 @@ export const useRealtimeStore = defineStore('realtime-store', {
       }
     },
 
-    /** 聊天消息：delta 追加、done 收尾、error 标记失败 */
+    /** 聊天消息：会话列表 / 历史 / 开始 / 增量 / 完成 / 标题 / 错误 */
     routeChat(message: Ws.Envelope) {
       switch (message.subtype) {
+        case CHAT_SUBTYPE.CONVERSATIONS: {
+          const payload = parseChatConversationsPayload(message)
+          if (!payload) {
+            this.unhandled(message)
+            return
+          }
+          this.applyConversations(payload.conversations)
+          return
+        }
+        case CHAT_SUBTYPE.HISTORY: {
+          const payload = parseChatHistoryPayload(message)
+          if (!payload) {
+            this.unhandled(message)
+            return
+          }
+          // 只接受当前会话的历史，忽略快速切换时迟到的旧响应
+          if (payload.conversation.id !== this.chat.activeId)
+            return
+          this.mergeConversation(payload.conversation)
+          this.chat.messages = payload.messages
+            .filter(item => item.role === 'user' || item.role === 'assistant')
+            .map(item => ({
+              id: item.id,
+              role: item.role as 'user' | 'assistant',
+              content: item.content,
+              status: 'done' as const,
+              ts: item.createdAt,
+              ...(item.attachments.length ? { attachments: item.attachments } : {}),
+            }))
+          this.chat.lastError = null
+          return
+        }
+        case CHAT_SUBTYPE.STARTED: {
+          const payload = parseChatStartedPayload(message)
+          if (!payload) {
+            this.unhandled(message)
+            return
+          }
+          this.mergeConversation(payload.conversation)
+          if (!this.chat.activeId)
+            this.chat.activeId = payload.conversation.id
+          this.chat.lastError = null
+          return
+        }
         case CHAT_SUBTYPE.DELTA: {
           const payload = parseChatDeltaPayload(message)
           if (!payload) {
             this.unhandled(message)
             return
           }
-          const target = this.resolveAssistant(message.requestId, payload.sessionId)
+          const target = this.resolveAssistant(message.requestId)
           target.content += payload.content
           target.status = 'streaming'
-          if (payload.sessionId)
-            this.chat.sessionId = payload.sessionId
+          if (!this.chat.activeId && payload.conversationId)
+            this.chat.activeId = payload.conversationId
           this.chat.busy = true
           return
         }
         case CHAT_SUBTYPE.DONE: {
           const payload = parseChatDonePayload(message)
-          const target = this.resolveAssistant(message.requestId, payload.sessionId)
+          const target = this.resolveAssistant(message.requestId)
           target.status = 'done'
-          if (payload.sessionId)
-            this.chat.sessionId = payload.sessionId
+          if (!this.chat.activeId && payload.conversationId)
+            this.chat.activeId = payload.conversationId
+          this.touchConversation(payload.conversationId)
           this.chat.busy = false
+          return
+        }
+        case CHAT_SUBTYPE.TITLE: {
+          const payload = parseChatConversationTitlePayload(message)
+          if (!payload) {
+            this.unhandled(message)
+            return
+          }
+          const conversation = this.chat.conversations.find(item => item.id === payload.conversationId)
+          if (conversation)
+            conversation.title = payload.title
           return
         }
         case CHAT_SUBTYPE.ERROR: {
           const payload = parseChatErrorPayload(message)
-          const target = this.resolveAssistant(message.requestId)
-          target.status = 'error'
-          target.error = payload ?? { code: 'chat_error', message: '聊天失败' }
+          const target = this.findAssistant(message.requestId)
+          if (target) {
+            target.status = 'error'
+            target.error = payload ?? { code: 'chat_error', message: '聊天失败' }
+          }
+          else {
+            // 会话列表 / 打开等无占位消息的失败：保留错误供界面展示
+            this.chat.lastError = payload ?? { code: 'chat_error', message: '聊天失败' }
+          }
           this.chat.busy = false
           return
         }
@@ -271,11 +425,62 @@ export const useRealtimeStore = defineStore('realtime-store', {
       }
     },
 
-    /** 按 requestId 找助手占位；缺失时回退到最近一条待回复消息，必要时补建 */
-    resolveAssistant(requestId?: string, sessionId?: string) {
-      const byRequest = requestId
+    /** 应用会话列表：首次加载自动打开最近会话，重连时刷新当前会话历史 */
+    applyConversations(conversations: RealtimeConversation[]) {
+      this.chat.conversations = conversations
+      const firstLoad = !this.chat.initialized
+      this.chat.initialized = true
+      if (this.chat.busy)
+        return
+      if (this.chat.activeId) {
+        if (conversations.some(item => item.id === this.chat.activeId))
+          this.requestHistory(this.chat.activeId)
+        else
+          this.newConversation()
+        return
+      }
+      if (firstLoad && !this.chat.messages.length && conversations.length)
+        this.openConversation(conversations[0].id)
+    },
+
+    /**
+     * 合并会话摘要：已存在时只刷新最后消息时间，标题仅由
+     * `chat.conversation.title` 更新，避免迟到的 started / history 把新标题回退。
+     */
+    mergeConversation(conversation: RealtimeConversation) {
+      const existing = this.chat.conversations.find(item => item.id === conversation.id)
+      if (existing)
+        existing.lastMessageAt = conversation.lastMessageAt
+      else
+        this.chat.conversations.push(conversation)
+      this.sortConversations()
+    },
+
+    sortConversations() {
+      this.chat.conversations.sort((a, b) => b.lastMessageAt - a.lastMessageAt)
+    },
+
+    /** 收到回复完成时把会话顶到列表最前 */
+    touchConversation(conversationId?: string) {
+      if (!conversationId)
+        return
+      const conversation = this.chat.conversations.find(item => item.id === conversationId)
+      if (!conversation)
+        return
+      conversation.lastMessageAt = Date.now()
+      this.sortConversations()
+    },
+
+    /** 按 requestId 找助手消息；缺失返回 undefined */
+    findAssistant(requestId?: string) {
+      return requestId
         ? this.chat.messages.find(item => item.role === 'assistant' && item.id === requestId)
         : undefined
+    },
+
+    /** 按 requestId 找助手占位；缺失时回退到最近一条待回复消息，必要时补建 */
+    resolveAssistant(requestId?: string) {
+      const byRequest = this.findAssistant(requestId)
       if (byRequest)
         return byRequest
 
@@ -288,7 +493,6 @@ export const useRealtimeStore = defineStore('realtime-store', {
         role: 'assistant',
         content: '',
         status: 'pending',
-        sessionId,
         ts: Date.now(),
       }
       this.chat.messages.push(created)

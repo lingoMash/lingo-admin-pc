@@ -377,11 +377,14 @@ export const useRealtimeStore = defineStore('realtime-store', {
             this.unhandled(message)
             return
           }
-          const target = this.resolveAssistant(message.requestId)
-          target.content += payload.content
-          target.status = 'streaming'
           if (!this.chat.activeId && payload.conversationId)
             this.chat.activeId = payload.conversationId
+          // 推理与工具事件不进入正文：展示随后续阶段接入，先保证正文不被污染
+          if (payload.kind !== 'content')
+            return
+          const target = this.resolveAssistant(message.requestId)
+          target.content += payload.content ?? ''
+          target.status = 'streaming'
           this.chat.busy = true
           return
         }

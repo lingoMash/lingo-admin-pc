@@ -94,12 +94,23 @@ declare namespace Ws {
   /** 聊天增量负载 */
   interface ChatDeltaPayload {
     conversationId?: string
-    content: string
+    /** 增量类别：正文 / 推理 / 工具调用 / 工具结果 */
+    kind: 'content' | 'reasoning' | 'tool_call' | 'tool_result'
+    /** 文本内容：正文、推理与工具结果共用 */
+    content?: string
+    /** 工具名，仅工具事件携带 */
+    name?: string
+    /** 工具调用 id，仅工具事件携带 */
+    toolCallId?: string
   }
 
   /** 聊天完成负载 */
   interface ChatDonePayload {
     conversationId?: string
+    /** 运行 id：后续取消 / 排障使用 */
+    runId?: string
+    /** 停止原因：completed / cancelled / max_steps 等 */
+    status?: string
     finishReason?: string
   }
 

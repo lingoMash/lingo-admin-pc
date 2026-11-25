@@ -81,11 +81,20 @@ export function parseNoticePayload(message: Ws.Envelope): Ws.NoticePayload {
 /** 归一化聊天增量负载 */
 export function parseChatDeltaPayload(message: Ws.Envelope): Ws.ChatDeltaPayload | null {
   const data = asRecord(message.data)
-  if (!data || typeof data.content !== 'string')
+  if (!data)
+    return null
+  const kind = data.kind === 'reasoning' || data.kind === 'tool_call' || data.kind === 'tool_result'
+    ? data.kind
+    : 'content'
+  // 正文增量必须带文本；工具调用只有名称与入参
+  if (kind === 'content' && typeof data.content !== 'string')
     return null
   return {
     conversationId: typeof data.conversationId === 'string' ? data.conversationId : undefined,
-    content: data.content,
+    kind,
+    content: typeof data.content === 'string' ? data.content : undefined,
+    name: typeof data.name === 'string' ? data.name : undefined,
+    toolCallId: typeof data.toolCallId === 'string' ? data.toolCallId : undefined,
   }
 }
 
@@ -96,6 +105,8 @@ export function parseChatDonePayload(message: Ws.Envelope): Ws.ChatDonePayload {
     return {}
   return {
     conversationId: typeof data.conversationId === 'string' ? data.conversationId : undefined,
+    runId: typeof data.runId === 'string' ? data.runId : undefined,
+    status: typeof data.status === 'string' ? data.status : undefined,
     finishReason: typeof data.finishReason === 'string' ? data.finishReason : undefined,
   }
 }

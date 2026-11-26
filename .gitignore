@@ -31,3 +31,5 @@ auto-proxy.d.ts
 
 # Lock files
 *-lock.yaml
+# 本仓固定使用 pnpm，锁文件必须入库以保证 CI 可复现
+!pnpm-lock.yaml

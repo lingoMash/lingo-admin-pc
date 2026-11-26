@@ -391,7 +391,15 @@ export const useRealtimeStore = defineStore('realtime-store', {
         case CHAT_SUBTYPE.DONE: {
           const payload = parseChatDonePayload(message)
           const target = this.resolveAssistant(message.requestId)
-          target.status = 'done'
+          // 取消由 runner 协作式收尾：done 会带回 cancelled，保持取消态而不是正常完成
+          if (payload.status === 'cancelled') {
+            target.status = 'error'
+            if (!target.error)
+              target.error = { code: 'cancelled', message: '已取消' }
+          }
+          else {
+            target.status = 'done'
+          }
           if (!this.chat.activeId && payload.conversationId)
             this.chat.activeId = payload.conversationId
           this.touchConversation(payload.conversationId)

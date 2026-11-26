@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { App } from 'vue'
+import { usePermission } from '@/hooks'
 import { installRouter } from '@/router'
 import { installPinia, useAuthStore, useRealtimeStore } from '@/store'
 import { naiveI18nOptions } from '@/utils'
@@ -35,6 +36,10 @@ const initializationPromise = (async () => {
 await initializationPromise
 
 const authStore = useAuthStore()
+const { hasTool } = usePermission()
+
+// 聊天窗口按工具授权显隐：未获得 llm.chat 的角色不展示入口
+const canChat = computed(() => hasTool('llm.chat'))
 
 // 页面刷新后若本地仍有登录态，恢复实时通道（登录成功路径由 auth store 启动）
 if (authStore.isLogin)
@@ -59,7 +64,7 @@ const naiveLocale = computed(() => {
     <naive-provider>
       <router-view />
       <Watermark :show-watermark="appStore.showWatermark" />
-      <ChatAssistant v-if="authStore.isLogin" />
+      <ChatAssistant v-if="authStore.isLogin && canChat" />
     </naive-provider>
   </n-config-provider>
 </template>

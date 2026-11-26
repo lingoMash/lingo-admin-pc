@@ -34,6 +34,8 @@ interface MenuForm {
   icon: string
   sort: number
   toolId: string | null
+  /** 仅目录 / 菜单有效：不在侧边菜单显示，但仍保留路由与授权能力 */
+  hide: boolean
   meta: Record<string, any>
   status: 0 | 1
 }
@@ -48,6 +50,7 @@ const formDefault: MenuForm = {
   icon: '',
   sort: 0,
   toolId: null,
+  hide: false,
   meta: {},
   status: 1,
 }
@@ -80,6 +83,7 @@ function openModal(type: ModalType = 'add', data?: Entity.Menu, parent?: Entity.
       icon: data.icon ?? '',
       sort: data.sort,
       toolId: data.toolId ?? null,
+      hide: data.meta?.hide === true,
       meta: data.meta ?? {},
       status: data.status,
     }
@@ -227,6 +231,11 @@ async function submitModal() {
   startLoading()
   try {
     const type = formModel.value.type
+    const meta: Record<string, any> = { ...(formModel.value.meta ?? {}) }
+    if (formModel.value.hide)
+      meta.hide = true
+    else
+      delete meta.hide
     const payload: MenuPayload = {
       pid: formModel.value.pid ?? null,
       type,
@@ -237,7 +246,7 @@ async function submitModal() {
       icon: formModel.value.icon?.trim() || null,
       sort: formModel.value.sort ?? 0,
       toolId: type === 'button' ? formModel.value.toolId : null,
-      meta: formModel.value.meta ?? {},
+      meta,
       status: formModel.value.status ?? 1,
     }
     const res = modalType.value === 'add'
@@ -329,6 +338,20 @@ async function submitModal() {
             </template>
             <template #unchecked>
               {{ label('common_status', 0, '禁用') }}
+            </template>
+          </n-switch>
+        </n-form-item-grid-item>
+        <n-form-item-grid-item v-if="formModel.type === 'menu'" :span="2" path="hide">
+          <template #label>
+            隐藏菜单
+            <HelpInfo message="开启后不在侧边菜单显示，但路由与角色授权仍然生效，适合只需授权、无需导航入口的功能" />
+          </template>
+          <n-switch v-model:value="formModel.hide">
+            <template #checked>
+              是
+            </template>
+            <template #unchecked>
+              否
             </template>
           </n-switch>
         </n-form-item-grid-item>

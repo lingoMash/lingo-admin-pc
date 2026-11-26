@@ -107,6 +107,13 @@ const columns: DataTableColumns<Entity.Menu> = [
     width: '5em',
   },
   {
+    title: '隐藏',
+    key: 'hide',
+    align: 'center',
+    width: '5em',
+    render: row => (row.meta?.hide === true ? <NTag type="info">是</NTag> : '-'),
+  },
+  {
     title: '状态',
     key: 'status',
     align: 'center',

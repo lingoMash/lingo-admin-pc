@@ -50,13 +50,12 @@ const isCustom = computed(() => dataScope.value === 'custom')
 /** 功能授权 */
 const grantTree = ref<TreeOption[]>([])
 const checkedKeys = ref<Array<string | number>>([])
-/** 父子联动：勾选父级自动勾选全部子级 */
+/** 父子联动：勾选父级连带子级，勾选子级补齐父级，取消父级连带取消子级 */
 const cascade = ref(true)
 
 /**
- * 授权树父子索引（同 RuoYi 的父子联动 + 半选父级提交）：
- * 勾选子级时自动补齐祖先链路，保证父级一并授权后菜单才可渲染；
- * 取消父级时同步取消其全部子级。
+ * 授权树父子索引：开关开启时按 RuoYi 的父子联动处理勾选，
+ * 并通过补齐祖先链路保证父级一并授权后菜单才可渲染。
  */
 const parentKeyMap = new Map<string, string>()
 const childKeyMap = new Map<string, string[]>()
@@ -104,16 +103,19 @@ function unselectDescendants(key: string, keys: Set<string>) {
 }
 
 function handleGrantCheck(keys: Array<string | number>) {
+  // 关闭联动时完全独立勾选，不自动修改父级或子级
+  if (!cascade.value) {
+    checkedKeys.value = keys
+    return
+  }
+
   const next = new Set(keys.map(String))
   const prev = new Set(checkedKeys.value.map(String))
   const added = [...next].filter(key => !prev.has(key))
   const removed = [...prev].filter(key => !next.has(key))
 
   added.forEach((key) => {
-    // 勾选父级：父子联动时连带全部子级
-    if (cascade.value)
-      selectDescendants(key, next)
-    // 勾选子级：始终补齐父级链路
+    selectDescendants(key, next)
     selectAncestors(key, next)
   })
   removed.forEach(key => unselectDescendants(key, next))

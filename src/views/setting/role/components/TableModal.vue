@@ -53,6 +53,74 @@ const checkedKeys = ref<Array<string | number>>([])
 /** 父子联动：勾选父级自动勾选全部子级 */
 const cascade = ref(true)
 
+/**
+ * 授权树父子索引（同 RuoYi 的父子联动 + 半选父级提交）：
+ * 勾选子级时自动补齐祖先链路，保证父级一并授权后菜单才可渲染；
+ * 取消父级时同步取消其全部子级。
+ */
+const parentKeyMap = new Map<string, string>()
+const childKeyMap = new Map<string, string[]>()
+
+function setGrantTree(nodes: TreeOption[]) {
+  grantTree.value = nodes
+  parentKeyMap.clear()
+  childKeyMap.clear()
+  indexGrantTree(nodes)
+}
+
+function indexGrantTree(nodes: TreeOption[], parentKey?: string) {
+  nodes.forEach((node) => {
+    const key = String(node.key)
+    if (parentKey)
+      parentKeyMap.set(key, parentKey)
+    const childKeys = (node.children ?? []).map(child => String(child.key))
+    if (childKeys.length)
+      childKeyMap.set(key, childKeys)
+    if (node.children?.length)
+      indexGrantTree(node.children as TreeOption[], key)
+  })
+}
+
+function selectAncestors(key: string, keys: Set<string>) {
+  let parent = parentKeyMap.get(key)
+  while (parent) {
+    keys.add(parent)
+    parent = parentKeyMap.get(parent)
+  }
+}
+
+function selectDescendants(key: string, keys: Set<string>) {
+  (childKeyMap.get(key) ?? []).forEach((child) => {
+    keys.add(child)
+    selectDescendants(child, keys)
+  })
+}
+
+function unselectDescendants(key: string, keys: Set<string>) {
+  (childKeyMap.get(key) ?? []).forEach((child) => {
+    keys.delete(child)
+    unselectDescendants(child, keys)
+  })
+}
+
+function handleGrantCheck(keys: Array<string | number>) {
+  const next = new Set(keys.map(String))
+  const prev = new Set(checkedKeys.value.map(String))
+  const added = [...next].filter(key => !prev.has(key))
+  const removed = [...prev].filter(key => !next.has(key))
+
+  added.forEach((key) => {
+    // 勾选父级：父子联动时连带全部子级
+    if (cascade.value)
+      selectDescendants(key, next)
+    // 勾选子级：始终补齐父级链路
+    selectAncestors(key, next)
+  })
+  removed.forEach(key => unselectDescendants(key, next))
+
+  checkedKeys.value = [...next]
+}
+
 const menuSelectedCount = computed(() => checkedKeys.value.filter(key => !String(key).startsWith('tool:')).length)
 const toolSelectedCount = computed(() => checkedKeys.value.filter(key => String(key).startsWith('tool:')).length)
 
@@ -74,11 +142,14 @@ async function openModal(type: ModalType = 'add', data?: Entity.Role) {
       if (res.isSuccess) {
         const grants = res.data
         dataScope.value = grants.role.dataScope
-        grantTree.value = toMenuTree(grants.menus)
-        checkedKeys.value = [
+        setGrantTree(toMenuTree(grants.menus))
+        // 历史授权可能只存了子级、缺失父级，加载时补齐祖先链路
+        const grantKeys = new Set<string>([
           ...grants.menuIds,
           ...grants.toolIds.map(id => `tool:${id}`),
-        ]
+        ])
+        grantKeys.forEach(key => selectAncestors(key, grantKeys))
+        checkedKeys.value = [...grantKeys]
         deptTree.value = toDeptTree(grants.deptTree)
         deptCheckedKeys.value = [...grants.deptIds]
       }
@@ -88,7 +159,7 @@ async function openModal(type: ModalType = 'add', data?: Entity.Role) {
       dataScope.value = 'self'
       const res = await fetchRoleConfigOptions()
       if (res.isSuccess) {
-        grantTree.value = toMenuTree(res.data.menus)
+        setGrantTree(toMenuTree(res.data.menus))
         deptTree.value = toDeptTree(res.data.deptTree)
       }
     }
@@ -107,6 +178,8 @@ function resetState() {
   deptCheckedKeys.value = []
   grantTree.value = []
   checkedKeys.value = []
+  parentKeyMap.clear()
+  childKeyMap.clear()
   cascade.value = true
 }
 
@@ -349,11 +422,11 @@ function buildUpdatePayload(
                   checkable
                   default-expand-all
                   :disabled="!canGrant"
-                  :cascade="cascade"
+                  :cascade="false"
                   :data="grantTree"
                   :checked-keys="checkedKeys"
                   :selectable="false"
-                  @update:checked-keys="(keys: Array<string | number>) => checkedKeys = keys"
+                  @update:checked-keys="handleGrantCheck"
                 />
               </n-scrollbar>
             </n-flex>

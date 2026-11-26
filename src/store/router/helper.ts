@@ -2,12 +2,38 @@ import type { MenuOption } from 'naive-ui'
 import type { RouteRecordRaw } from 'vue-router'
 import { usePermission } from '@/hooks'
 import Layout from '@/layouts/index.vue'
-import { $t, arrayToTree, renderIcon } from '@/utils'
+import { $t, renderIcon } from '@/utils'
 import { clone, min, omit, pick } from 'radash'
 import { RouterLink } from 'vue-router'
 
 const metaFields: AppRoute.MetaKeys[]
   = ['title', 'icon', 'requiresAuth', 'roles', 'keepAlive', 'hide', 'order', 'href', 'activeMenu', 'withoutTab', 'pinTab', 'menuType']
+
+/**
+ * 按 RuoYi 的菜单树语义组装：只从根节点（pid 为空）向下挂载子节点。
+ * 父级不在当前集合中的节点直接丢弃，不提升为一级菜单——
+ * 对应「没有选择父级就不渲染」，避免只授予子节点时出现孤立菜单。
+ */
+function buildTreeByParent(nodes: any[]) {
+  const map = new Map<any, any>()
+  nodes.forEach(node => map.set(node.id, node))
+
+  const roots: any[] = []
+  nodes.forEach((node) => {
+    if (node.pid == null) {
+      roots.push(node)
+      return
+    }
+    const parent = map.get(node.pid)
+    if (!parent)
+      return
+    if (parent.children)
+      parent.children.push(node)
+    else
+      parent.children = [node]
+  })
+  return roots
+}
 
 function standardizedRoutes(route: AppRoute.RowRoute[]) {
   return clone(route).map((i) => {
@@ -35,8 +61,8 @@ export function createRoutes(routes: AppRoute.RowRoute[]) {
     return item
   })
 
-  // Generate route tree
-  resultRouter = arrayToTree(resultRouter) as AppRoute.Route[]
+  // Generate route tree（父级缺失的节点直接丢弃）
+  resultRouter = buildTreeByParent(resultRouter) as AppRoute.Route[]
 
   const appRootRoute: RouteRecordRaw = {
     path: '/appRoot',
@@ -97,8 +123,8 @@ export function createMenus(userRoutes: AppRoute.RowRoute[]) {
   // filter menus that do not need to be displayed
   const visibleMenus = resultMenus.filter(route => !route.meta.hide)
 
-  // generate side menu
-  return arrayToTree(transformAuthRoutesToMenus(visibleMenus))
+  // generate side menu（父级缺失的节点直接丢弃）
+  return buildTreeByParent(transformAuthRoutesToMenus(visibleMenus))
 }
 
 // render the returned routing table as a sidebar

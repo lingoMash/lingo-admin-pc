@@ -95,6 +95,21 @@ export function parseChatDeltaPayload(message: Ws.Envelope): Ws.ChatDeltaPayload
     content: typeof data.content === 'string' ? data.content : undefined,
     name: typeof data.name === 'string' ? data.name : undefined,
     toolCallId: typeof data.toolCallId === 'string' ? data.toolCallId : undefined,
+    arguments: data.arguments,
+  }
+}
+
+/** 归一化模型用量：字段缺失或非法时返回 undefined */
+function parseUsage(value: unknown): Ws.ChatUsage | undefined {
+  const usage = asRecord(value)
+  if (!usage)
+    return undefined
+  if (typeof usage.input !== 'number' || typeof usage.output !== 'number' || typeof usage.total !== 'number')
+    return undefined
+  return {
+    input: usage.input,
+    output: usage.output,
+    total: usage.total,
   }
 }
 
@@ -108,6 +123,7 @@ export function parseChatDonePayload(message: Ws.Envelope): Ws.ChatDonePayload {
     runId: typeof data.runId === 'string' ? data.runId : undefined,
     status: typeof data.status === 'string' ? data.status : undefined,
     finishReason: typeof data.finishReason === 'string' ? data.finishReason : undefined,
+    usage: parseUsage(data.usage),
   }
 }
 
@@ -160,6 +176,14 @@ export function parseChatConversationTitlePayload(message: Ws.Envelope): Ws.Chat
   if (!data || typeof data.conversationId !== 'string' || typeof data.title !== 'string')
     return null
   return { conversationId: data.conversationId, title: data.title }
+}
+
+/** 归一化会话删除完成负载 */
+export function parseChatConversationDeletedPayload(message: Ws.Envelope): Ws.ChatConversationDeletedPayload | null {
+  const data = asRecord(message.data)
+  if (!data || typeof data.conversationId !== 'string' || !data.conversationId)
+    return null
+  return { conversationId: data.conversationId }
 }
 
 function parseConversation(value: unknown): Ws.ChatConversation | null {

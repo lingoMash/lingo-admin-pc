@@ -4,6 +4,8 @@ import { local } from '@/utils'
 
 const title = import.meta.env.VITE_APP_NAME
 const LOGIN_PATH = '/login'
+/** 首页路径：未配置时回落到静态注册的 /home */
+const HOME_PATH = import.meta.env.VITE_HOME_PATH || '/home'
 
 export function setupRouterGuard(router: Router) {
   const appStore = useAppStore()
@@ -22,7 +24,7 @@ export function setupRouterGuard(router: Router) {
    * 配置的首页不存在或当前用户无权访问时，回落到第一个可访问的页面。
    */
   function resolveHomePath() {
-    const configured = import.meta.env.VITE_HOME_PATH
+    const configured = HOME_PATH
     if (configured && isAccessible(configured))
       return configured
 
@@ -49,7 +51,7 @@ export function setupRouterGuard(router: Router) {
     if (to.name === 'root') {
       if (isLogin) {
         // 已登录，重定向到首页
-        next({ path: import.meta.env.VITE_HOME_PATH, replace: true })
+        next({ path: HOME_PATH, replace: true })
       }
       else {
         // 未登录，重定向到登录页
@@ -144,6 +146,9 @@ export function setupRouterGuard(router: Router) {
   router.beforeResolve((to) => {
     // 设置菜单高亮
     routeStore.setActiveMenu(to.meta.activeMenu ?? to.fullPath)
+    // 清理已下线页签（如旧的工作台），并确保首页固定标签排第一
+    tabStore.pruneInvalidTabs()
+    tabStore.ensureHomeTab()
     // 添加tabs
     tabStore.addTab(to)
     // 设置高亮标签;

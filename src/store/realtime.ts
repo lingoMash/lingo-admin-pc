@@ -2,6 +2,7 @@ import { fetchAttachmentLinks } from '@/service'
 import {
   CHAT_SUBTYPE,
   MESSAGE_TYPE,
+  parseChatConversationDeletedPayload,
   parseChatConversationsPayload,
   parseChatConversationTitlePayload,
   parseChatDeltaPayload,
@@ -28,6 +29,18 @@ export interface RealtimeConversation {
   lastMessageAt: number
 }
 
+/** 助手回复中的一次工具调用：调用事件建条目，结果事件回填 */
+export interface RealtimeChatToolStep {
+  /** 工具调用 id；缺省时回退为工具名 */
+  id: string
+  name: string
+  /** 模型生成的入参 JSON */
+  arguments?: unknown
+  /** 工具执行结果（服务端已按字节上限截断） */
+  result?: string
+  status: 'calling' | 'done'
+}
+
 export interface RealtimeChatMessage {
   /** 上行消息请求 id（助手消息与 requestId 一致），用于关联 delta / done / error */
   id: string
@@ -38,6 +51,14 @@ export interface RealtimeChatMessage {
   ts: number
   /** 消息附件：用户消息为上传后的展示快照，历史消息由服务端下发 */
   attachments?: Ws.ChatAttachment[]
+  /** 推理过程（reasoning 增量累积，历史消息不持久化） */
+  reasoning?: string
+  /** 工具调用轨迹，按事件到达顺序 */
+  toolSteps?: RealtimeChatToolStep[]
+  /** 模型用量，来自 chat.done */
+  usage?: Ws.ChatUsage
+  /** 停止原因，来自 chat.done.status */
+  stopStatus?: string
 }
 
 interface RealtimeState {
@@ -153,6 +174,15 @@ export const useRealtimeStore = defineStore('realtime-store', {
 
     requestHistory(id: string) {
       wsClient.send(MESSAGE_TYPE.CHAT, CHAT_SUBTYPE.CONVERSATION_OPEN, { conversationId: id })
+    },
+
+    /** 删除会话：由服务端校验归属并回执，成功后从列表移除 */
+    deleteConversation(id: string) {
+      if (this.chat.busy)
+        return false
+      this.chat.lastError = null
+      wsClient.send(MESSAGE_TYPE.CHAT, CHAT_SUBTYPE.CONVERSATION_DELETE, { conversationId: id })
+      return true
     },
 
     /**
@@ -336,6 +366,15 @@ export const useRealtimeStore = defineStore('realtime-store', {
           this.applyConversations(payload.conversations)
           return
         }
+        case CHAT_SUBTYPE.DELETED: {
+          const payload = parseChatConversationDeletedPayload(message)
+          if (!payload) {
+            this.unhandled(message)
+            return
+          }
+          this.removeConversation(payload.conversationId)
+          return
+        }
         case CHAT_SUBTYPE.HISTORY: {
           const payload = parseChatHistoryPayload(message)
           if (!payload) {
@@ -379,11 +418,21 @@ export const useRealtimeStore = defineStore('realtime-store', {
           }
           if (!this.chat.activeId && payload.conversationId)
             this.chat.activeId = payload.conversationId
-          // 推理与工具事件不进入正文：展示随后续阶段接入，先保证正文不被污染
-          if (payload.kind !== 'content')
-            return
           const target = this.resolveAssistant(message.requestId)
-          target.content += payload.content ?? ''
+          // 正文、推理与工具事件分开累积：正文进气泡，推理进折叠区，工具进轨迹列表
+          switch (payload.kind) {
+            case 'reasoning':
+              target.reasoning = (target.reasoning ?? '') + (payload.content ?? '')
+              break
+            case 'tool_call':
+              this.upsertToolStep(target, payload)
+              break
+            case 'tool_result':
+              this.applyToolResult(target, payload)
+              break
+            default:
+              target.content += payload.content ?? ''
+          }
           target.status = 'streaming'
           this.chat.busy = true
           return
@@ -400,6 +449,10 @@ export const useRealtimeStore = defineStore('realtime-store', {
           else {
             target.status = 'done'
           }
+          if (payload.usage)
+            target.usage = payload.usage
+          if (payload.status)
+            target.stopStatus = payload.status
           if (!this.chat.activeId && payload.conversationId)
             this.chat.activeId = payload.conversationId
           this.touchConversation(payload.conversationId)
@@ -454,6 +507,19 @@ export const useRealtimeStore = defineStore('realtime-store', {
         this.openConversation(conversations[0].id)
     },
 
+    /** 会话删除成功：移出列表；当前会话被删时清空视图并切到下一个会话 */
+    removeConversation(id: string) {
+      this.chat.conversations = this.chat.conversations.filter(item => item.id !== id)
+      if (this.chat.activeId !== id)
+        return
+      this.chat.activeId = null
+      this.chat.messages = []
+      this.chat.lastError = null
+      const next = this.chat.conversations[0]
+      if (next)
+        this.openConversation(next.id)
+    },
+
     /**
      * 合并会话摘要：已存在时只刷新最后消息时间，标题仅由
      * `chat.conversation.title` 更新，避免迟到的 started / history 把新标题回退。
@@ -480,6 +546,47 @@ export const useRealtimeStore = defineStore('realtime-store', {
         return
       conversation.lastMessageAt = Date.now()
       this.sortConversations()
+    },
+
+    /** 记录工具调用：同一 toolCallId 只保留一个条目，重复事件仅补全字段 */
+    upsertToolStep(target: RealtimeChatMessage, payload: Ws.ChatDeltaPayload) {
+      const id = payload.toolCallId || payload.name || `tool-${target.id}-${target.toolSteps?.length ?? 0}`
+      const steps = target.toolSteps ?? (target.toolSteps = [])
+      const existing = steps.find(item => item.id === id)
+      if (existing) {
+        if (payload.name)
+          existing.name = payload.name
+        if (payload.arguments !== undefined)
+          existing.arguments = payload.arguments
+        return
+      }
+      steps.push({
+        id,
+        name: payload.name || id,
+        arguments: payload.arguments,
+        status: 'calling',
+      })
+    },
+
+    /** 回填工具结果：缺失调用事件时补一条已完成条目，避免结果丢失 */
+    applyToolResult(target: RealtimeChatMessage, payload: Ws.ChatDeltaPayload) {
+      const steps = target.toolSteps ?? (target.toolSteps = [])
+      const step = payload.toolCallId
+        ? steps.find(item => item.id === payload.toolCallId)
+        : undefined
+      if (step) {
+        if (payload.name)
+          step.name = payload.name
+        step.result = payload.content ?? ''
+        step.status = 'done'
+        return
+      }
+      steps.push({
+        id: payload.toolCallId || payload.name || `tool-${target.id}-${steps.length}`,
+        name: payload.name || 'tool',
+        result: payload.content ?? '',
+        status: 'done',
+      })
     },
 
     /** 按 requestId 找助手消息；缺失返回 undefined */

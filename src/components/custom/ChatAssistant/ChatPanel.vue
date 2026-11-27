@@ -3,9 +3,13 @@ import type { InputInst } from 'naive-ui'
 import type { RealtimeChatMessage } from '@/store'
 import botAvatar from '@/assets/images/chat-assistant.png'
 import { uploadFile } from '@/service'
-import { useAuthStore, useRealtimeStore } from '@/store'
+import { useAppStore, useAuthStore, useRealtimeStore } from '@/store'
+import DOMPurify from 'dompurify'
+import { MdPreview } from 'md-editor-v3'
 import { useThemeVars } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
+
+import 'md-editor-v3/lib/style.css'
 
 /** 待发送附件：选中即入列，发送时经文件服务上传并作为消息附件下发 */
 interface ChatAttachment {
@@ -31,6 +35,7 @@ const emit = defineEmits<{
 
 const { t, te } = useI18n()
 const themeVars = useThemeVars()
+const appStore = useAppStore()
 const authStore = useAuthStore()
 const realtime = useRealtimeStore()
 
@@ -93,12 +98,15 @@ const statusColor = computed(() => {
   return themeVars.value.warningColor
 })
 
-/** 消息或流式内容变化后自动贴底 */
+/** 消息或流式内容变化后自动贴底：正文、推理与工具轨迹任一变化都要跟随 */
 const scrollKey = computed(() => {
   const last = messages.value[messages.value.length - 1]
-  return last
-    ? `${messages.value.length}:${last.content.length}:${last.attachments?.length ?? 0}:${last.status}`
-    : '0'
+  if (!last)
+    return '0'
+  const tools = last.toolSteps
+    ?.map(step => `${step.id}:${step.status}:${step.result?.length ?? 0}`)
+    .join('|') ?? ''
+  return `${messages.value.length}:${last.content.length}:${last.reasoning?.length ?? 0}:${tools}:${last.attachments?.length ?? 0}:${last.status}`
 })
 
 watch(scrollKey, () => nextTick(scrollToBottom), { flush: 'post' })
@@ -199,6 +207,82 @@ function errorText(error: RealtimeChatMessage['error']) {
   if (te(key))
     return t(key)
   return error.message || t('chat.error.generic')
+}
+
+/** 折叠状态：推理按消息记录，工具明细按「消息 + 调用」记录 */
+const expandedReasoning = reactive(new Set<string>())
+const expandedTools = reactive(new Set<string>())
+
+function toggleReasoning(id: string) {
+  if (expandedReasoning.has(id))
+    expandedReasoning.delete(id)
+  else
+    expandedReasoning.add(id)
+}
+
+/** 推理区默认折叠；流式且正文尚未开始时自动展开，便于观察思考进度 */
+function isReasoningOpen(message: RealtimeChatMessage) {
+  return expandedReasoning.has(message.id) || (message.status === 'streaming' && !message.content)
+}
+
+function toggleTool(messageId: string, stepId: string) {
+  const key = `${messageId}:${stepId}`
+  if (expandedTools.has(key))
+    expandedTools.delete(key)
+  else
+    expandedTools.add(key)
+}
+
+function isToolOpen(messageId: string, stepId: string) {
+  return expandedTools.has(`${messageId}:${stepId}`)
+}
+
+/** 工具入参格式化：对象转 JSON，字符串原样展示 */
+function argumentText(value: unknown) {
+  if (value === undefined || value === null || value === '')
+    return ''
+  if (typeof value === 'string')
+    return value
+  try {
+    return JSON.stringify(value, null, 2)
+  }
+  catch {
+    return String(value)
+  }
+}
+
+/** 是否已有可见内容：推理与工具轨迹也算，避免同时展示「无内容」 */
+function hasBody(message: RealtimeChatMessage) {
+  return Boolean(message.content || message.reasoning || message.toolSteps?.length || message.attachments?.length)
+}
+
+/** 非正常结束的停止原因文案：completed / cancelled 不额外提示 */
+function stopText(message: RealtimeChatMessage) {
+  const status = message.stopStatus
+  if (!status || status === 'completed' || status === 'cancelled')
+    return ''
+  const key = `chat.stopReason.${status}`
+  return te(key) ? t(key) : status
+}
+
+/** Markdown 预览净化：模型输出视为不可信内容，移除脚本、内联样式与危险嵌入 */
+function sanitizeHtml(html: string) {
+  return DOMPurify.sanitize(html, {
+    FORBID_TAGS: ['style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select'],
+    FORBID_ATTR: ['style'],
+  })
+}
+
+/** 预览内链接统一新窗口打开，避免 Markdown 链接把 SPA 当前页跳走 */
+function onMarkdownClick(event: MouseEvent) {
+  const anchor = (event.target as HTMLElement | null)?.closest('a')
+  if (!anchor)
+    return
+  const href = anchor.getAttribute('href')
+  if (!href || href.startsWith('#'))
+    return
+  event.preventDefault()
+  window.open(href, '_blank', 'noopener,noreferrer')
 }
 
 function pickAttachments(kind: 'file' | 'folder') {
@@ -318,6 +402,21 @@ function handleOpenConversation(id: string) {
   nextTick(scrollToBottom)
 }
 
+/** 删除会话：二次确认后由服务端校验归属并执行，成功回执再移除列表项 */
+function handleDeleteConversation(id: string, title: string) {
+  if (busy.value)
+    return
+  window.$dialog.warning({
+    title: t('chat.conversation.deleteTitle'),
+    content: t('chat.conversation.deleteConfirm', { title }),
+    positiveText: t('common.confirm'),
+    negativeText: t('common.cancel'),
+    onPositiveClick: () => {
+      realtime.deleteConversation(id)
+    },
+  })
+}
+
 onBeforeUnmount(onResizePointerUp)
 
 defineExpose({ focusComposer })
@@ -381,18 +480,32 @@ defineExpose({ focusComposer })
           >
             {{ $t('chat.conversation.defaultTitle') }}
           </button>
-          <button
+          <div
             v-for="conversation in conversations"
             :key="conversation.id"
-            type="button"
-            class="chat-conversation"
+            class="chat-conversation-row"
             :style="conversation.id === activeId ? activeConversationStyle : idleConversationStyle"
-            :title="conversation.title"
-            :disabled="busy"
-            @click="handleOpenConversation(conversation.id)"
           >
-            {{ conversation.title }}
-          </button>
+            <button
+              type="button"
+              class="chat-conversation"
+              :title="conversation.title"
+              :disabled="busy"
+              @click="handleOpenConversation(conversation.id)"
+            >
+              {{ conversation.title }}
+            </button>
+            <button
+              type="button"
+              class="chat-conversation-delete"
+              :title="$t('chat.conversation.delete')"
+              :style="{ color: themeVars.errorColor }"
+              :disabled="busy"
+              @click.stop="handleDeleteConversation(conversation.id, conversation.title)"
+            >
+              <icon-park-outline-delete />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -430,22 +543,97 @@ defineExpose({ focusComposer })
                 :class="{ 'chat-bubble-user': message.role === 'user' }"
                 :style="bubbleStyle(message)"
               >
+                <div v-if="message.toolSteps?.length" class="chat-tools">
+                  <div v-for="step in message.toolSteps" :key="step.id" class="chat-tool">
+                    <button
+                      type="button"
+                      class="chat-tool-head"
+                      :title="$t('chat.tool.toggle')"
+                      @click="toggleTool(message.id, step.id)"
+                    >
+                      <icon-park-outline-loading
+                        v-if="step.status === 'calling'"
+                        class="chat-tool-icon chat-tool-spin"
+                      />
+                      <icon-park-outline-check v-else class="chat-tool-icon" />
+                      <span class="chat-tool-name">{{ step.name }}</span>
+                      <span class="chat-tool-label">
+                        {{ step.status === 'calling' ? $t('chat.tool.running') : $t('chat.tool.done') }}
+                      </span>
+                      <icon-park-outline-down
+                        class="chat-tool-chevron"
+                        :class="{ 'chat-tool-chevron-open': isToolOpen(message.id, step.id) }"
+                      />
+                    </button>
+                    <div v-if="isToolOpen(message.id, step.id)" class="chat-tool-detail">
+                      <div class="chat-tool-label">
+                        {{ $t('chat.tool.arguments') }}
+                      </div>
+                      <pre class="chat-tool-code">{{ argumentText(step.arguments) || $t('chat.tool.emptyArguments') }}</pre>
+                      <div class="chat-tool-label">
+                        {{ $t('chat.tool.result') }}
+                      </div>
+                      <pre class="chat-tool-code">{{ step.result || $t('chat.tool.emptyResult') }}</pre>
+                    </div>
+                  </div>
+                </div>
+
+                <div v-if="message.reasoning" class="chat-reasoning">
+                  <button
+                    type="button"
+                    class="chat-reasoning-toggle"
+                    :title="$t('chat.reasoning.toggle')"
+                    @click="toggleReasoning(message.id)"
+                  >
+                    <span>
+                      {{ message.status === 'streaming' && !message.content ? $t('chat.reasoning.thinking') : $t('chat.reasoning.title') }}
+                    </span>
+                    <icon-park-outline-down
+                      class="chat-tool-chevron"
+                      :class="{ 'chat-tool-chevron-open': isReasoningOpen(message) }"
+                    />
+                  </button>
+                  <pre v-if="isReasoningOpen(message)" class="chat-reasoning-body">{{ message.reasoning }}</pre>
+                </div>
+
                 <template v-if="message.status === 'error'">
-                  {{ errorText(message.error) }}
+                  <span class="chat-error-text">{{ errorText(message.error) }}</span>
                 </template>
-                <template v-else-if="message.status === 'pending' && !message.content">
+                <template v-else-if="message.status === 'pending' && !hasBody(message)">
                   <span v-if="connected" class="typing">
                     <i /><i /><i />
                   </span>
                   <span v-else class="text-xs">{{ $t('chat.waitingConnection') }}</span>
                 </template>
-                <template v-else-if="message.status === 'done' && !message.content && !message.attachments?.length">
+                <template v-else-if="message.status === 'done' && !hasBody(message)">
                   {{ $t('chat.emptyReply') }}
                 </template>
                 <template v-else>
-                  <span v-if="message.content" class="whitespace-pre-wrap break-words">{{ message.content }}</span>
+                  <div
+                    v-if="message.role === 'assistant' && message.content"
+                    class="chat-markdown"
+                    @click="onMarkdownClick"
+                  >
+                    <MdPreview
+                      :id="`chat-md-${message.id}`"
+                      :model-value="message.content"
+                      :theme="appStore.colorMode"
+                      :sanitize="sanitizeHtml"
+                      :no-mermaid="true"
+                      :no-katex="true"
+                      :no-img-zoom-in="true"
+                    />
+                  </div>
+                  <span v-else-if="message.content" class="whitespace-pre-wrap break-words">{{ message.content }}</span>
                   <span v-if="message.status === 'streaming'" class="stream-cursor" />
                 </template>
+
+                <div v-if="message.usage || stopText(message)" class="chat-meta">
+                  <span v-if="message.usage">
+                    {{ $t('chat.usageValue', { input: message.usage.input, output: message.usage.output, total: message.usage.total }) }}
+                  </span>
+                  <span v-if="stopText(message)">{{ stopText(message) }}</span>
+                </div>
                 <div v-if="message.attachments?.length" class="chat-attachments">
                   <template v-for="file in message.attachments" :key="file.fileId">
                     <a
@@ -635,8 +823,49 @@ defineExpose({ focusComposer })
     transition: background-color 0.15s ease;
   }
 
-  .chat-conversation:hover:not(:disabled) {
+  .chat-conversation-row {
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    transition: background-color 0.15s ease;
+  }
+
+  .chat-conversation-row:hover {
     background-color: color-mix(in srgb, currentColor 8%, transparent);
+  }
+
+  .chat-conversation-row .chat-conversation {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .chat-conversation-delete {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 2px;
+    padding: 0;
+    font-size: 8px;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    opacity: 0.75;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+  }
+
+  .chat-conversation-delete:hover:not(:disabled) {
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+    opacity: 1;
+  }
+
+  .chat-conversation-delete:disabled {
+    cursor: not-allowed;
+    opacity: 0.25;
   }
 
   .chat-conversation:disabled {
@@ -754,6 +983,213 @@ defineExpose({ focusComposer })
   .chat-attachment-disabled {
     cursor: not-allowed;
     opacity: 0.6;
+  }
+
+  /* 工具调用轨迹：气泡内的紧凑列表，按调用顺序展示 */
+  .chat-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .chat-tool {
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+    border-radius: 8px;
+  }
+  .chat-tool-head {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    width: 100%;
+    padding: 5px 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+  }
+  .chat-tool-head:hover {
+    background-color: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  .chat-tool-icon {
+    flex-shrink: 0;
+    opacity: 0.75;
+  }
+  .chat-tool-spin {
+    animation: chat-tool-spin 1s linear infinite;
+  }
+  .chat-tool-name {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chat-tool-label {
+    flex-shrink: 0;
+    font-size: 11px;
+    opacity: 0.65;
+  }
+  .chat-tool-chevron {
+    flex-shrink: 0;
+    margin-left: auto;
+    opacity: 0.55;
+    transition: transform 0.15s ease;
+  }
+  .chat-tool-chevron-open {
+    transform: rotate(180deg);
+  }
+  .chat-tool-detail {
+    padding: 0 8px 8px;
+  }
+  .chat-tool-code {
+    max-height: 160px;
+    margin: 2px 0 6px;
+    padding: 6px 8px;
+    overflow: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    word-break: break-all;
+    white-space: pre-wrap;
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+    border-radius: 6px;
+  }
+  .chat-tool-code:last-child {
+    margin-bottom: 0;
+  }
+
+  /* 推理过程：折叠区与正文视觉分离 */
+  .chat-reasoning {
+    margin-bottom: 6px;
+  }
+  .chat-reasoning-toggle {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    width: 100%;
+    padding: 4px 8px;
+    font-size: 12px;
+    color: inherit;
+    cursor: pointer;
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+    border: none;
+    border-radius: 8px;
+  }
+  .chat-reasoning-toggle:hover {
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .chat-reasoning-body {
+    max-height: 200px;
+    margin: 4px 0 0;
+    padding: 6px 8px;
+    overflow: auto;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.6;
+    word-break: break-word;
+    white-space: pre-wrap;
+    opacity: 0.8;
+  }
+
+  .chat-error-text {
+    display: block;
+  }
+
+  .chat-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 11px;
+    opacity: 0.6;
+  }
+
+  /* Markdown 预览：复用 md-editor-v3，去掉编辑器外壳，只保留正文排版 */
+  .chat-markdown {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .chat-markdown :deep(.md-editor) {
+    color: inherit;
+    background: transparent;
+    border: none;
+  }
+  .chat-markdown :deep(.md-editor-preview) {
+    padding: 0;
+    font-size: 13px;
+    word-break: break-word;
+  }
+  .chat-markdown :deep(.md-editor-preview-wrapper) {
+    overflow: visible;
+  }
+  .chat-markdown :deep(.md-editor-preview > :first-child) {
+    margin-top: 0;
+  }
+  .chat-markdown :deep(.md-editor-preview > :last-child) {
+    margin-bottom: 0;
+  }
+  .chat-markdown :deep(.md-editor-preview p) {
+    margin: 0 0 8px;
+  }
+  .chat-markdown :deep(.md-editor-preview h1),
+  .chat-markdown :deep(.md-editor-preview h2),
+  .chat-markdown :deep(.md-editor-preview h3),
+  .chat-markdown :deep(.md-editor-preview h4) {
+    margin: 12px 0 6px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .chat-markdown :deep(.md-editor-preview h1) {
+    font-size: 18px;
+  }
+  .chat-markdown :deep(.md-editor-preview h2) {
+    font-size: 16px;
+  }
+  .chat-markdown :deep(.md-editor-preview h3) {
+    font-size: 14px;
+  }
+  .chat-markdown :deep(.md-editor-preview ul),
+  .chat-markdown :deep(.md-editor-preview ol) {
+    margin: 0 0 8px;
+    padding-left: 20px;
+  }
+  .chat-markdown :deep(.md-editor-preview li) {
+    margin: 2px 0;
+  }
+  .chat-markdown :deep(.md-editor-preview pre) {
+    margin: 0 0 8px;
+    border-radius: 8px;
+  }
+  .chat-markdown :deep(.md-editor-preview code) {
+    font-size: 12px;
+  }
+  .chat-markdown :deep(.md-editor-preview blockquote) {
+    margin: 0 0 8px;
+    padding-left: 10px;
+    border-left: 3px solid color-mix(in srgb, currentColor 30%, transparent);
+    opacity: 0.85;
+  }
+  .chat-markdown :deep(.md-editor-preview table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .chat-markdown :deep(.md-editor-preview img) {
+    max-width: 100%;
+  }
+  .chat-markdown :deep(.md-editor-preview a) {
+    color: var(--primary-color, currentColor);
+    text-decoration: underline;
+  }
+
+  @keyframes chat-tool-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .typing {

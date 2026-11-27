@@ -67,7 +67,7 @@ export function createRoutes(routes: AppRoute.RowRoute[]) {
   const appRootRoute: RouteRecordRaw = {
     path: '/appRoot',
     name: 'appRoot',
-    redirect: import.meta.env.VITE_HOME_PATH,
+    redirect: import.meta.env.VITE_HOME_PATH || '/home',
     component: Layout,
     meta: {
       title: '',
@@ -133,15 +133,17 @@ function transformAuthRoutesToMenus(userRoutes: AppRoute.Route[]) {
   return userRoutes
     // Filter out side menus without permission
     .filter(i => hasPermission(i.meta.roles))
-    //  Sort the menu according to the order size
+    //  Sort the menu according to the order size（order 为 0 也是有效排序值）
     .sort((a, b) => {
-      if (a.meta && a.meta.order && b.meta && b.meta.order)
-        return a.meta.order - b.meta.order
-      else if (a.meta && a.meta.order)
+      const aOrder = a.meta?.order
+      const bOrder = b.meta?.order
+      if (aOrder != null && bOrder != null)
+        return aOrder - bOrder
+      if (aOrder != null)
         return -1
-      else if (b.meta && b.meta.order)
+      if (bOrder != null)
         return 1
-      else return 0
+      return 0
     })
     // Convert to side menu data structure
     .map((item) => {

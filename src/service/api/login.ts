@@ -4,6 +4,8 @@ export function fetchLogin(data: Api.Login.LoginParams) {
   const methodInstance = request.Post<Service.ResponseResult<Api.Login.Info>>('/auth/login', data)
   methodInstance.meta = {
     authRole: null,
+    // 登录报文含账号密码，强制加密
+    encrypt: true,
   }
   return methodInstance
 }
@@ -30,6 +32,8 @@ export function fetchUpdateToken(data: { refreshToken: string }) {
   const method = request.Post<Service.ResponseResult<Pick<Api.Login.Info, 'accessToken' | 'refreshToken'>>>('/auth/refresh', data)
   method.meta = {
     authRole: 'refreshToken',
+    // 刷新报文含 refreshToken，强制加密
+    encrypt: true,
   }
   return method
 }
@@ -55,5 +59,10 @@ export function uploadAvatar(data: FormData) {
 
 /** 修改本人密码；成功后令牌失效，需要重新登录 */
 export function changePassword(oldPassword: string, newPassword: string) {
-  return request.Put<Service.ResponseResult<null>>('/auth/password', { oldPassword, newPassword })
+  const methodInstance = request.Put<Service.ResponseResult<null>>('/auth/password', { oldPassword, newPassword })
+  methodInstance.meta = {
+    // 新旧密码明文不得出现在请求体中
+    encrypt: true,
+  }
+  return methodInstance
 }

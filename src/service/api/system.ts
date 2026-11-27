@@ -126,7 +126,12 @@ export function fetchUserPage(params?: {
 
 /** 新增用户 */
 export function createUser(data: UserCreatePayload) {
-  return request.Post<Service.ResponseResult<Entity.User>>('/system/users', data)
+  const methodInstance = request.Post<Service.ResponseResult<Entity.User>>('/system/users', data)
+  methodInstance.meta = {
+    // 新增用户报文含初始密码，强制加密
+    encrypt: true,
+  }
+  return methodInstance
 }
 
 /** 编辑用户资料、部门、角色与状态 */
@@ -146,7 +151,12 @@ export function deleteUser(id: string) {
 
 /** 重置用户密码 */
 export function resetUserPassword(id: string, password: string) {
-  return request.Put<Service.ResponseResult<null>>(`/system/users/${id}/password/reset`, { password })
+  const methodInstance = request.Put<Service.ResponseResult<null>>(`/system/users/${id}/password/reset`, { password })
+  methodInstance.meta = {
+    // 重置密码报文含新密码，强制加密
+    encrypt: true,
+  }
+  return methodInstance
 }
 
 // 获取所有角色列表

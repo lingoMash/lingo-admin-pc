@@ -6,4 +6,4 @@ export const request = createAlovaInstance({
 
 export const blankInstance = createAlovaInstance({
   baseURL: '',
-})
+}, undefined, false)

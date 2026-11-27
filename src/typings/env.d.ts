@@ -32,6 +32,10 @@ interface ImportMetaEnv {
   readonly VITE_AUTO_REFRESH_TOKEN: 'Y' | 'N'
   /** 默认语言 */
   readonly VITE_DEFAULT_LANG: App.lang
+  /** 是否开启前后端加密通信（仅加密标记 encrypt 的接口） */
+  readonly VITE_CRYPTO_ENABLED?: 'Y' | 'N'
+  /** SM2 公钥（130 位 hex，04 开头） */
+  readonly VITE_CRYPTO_PUBLIC_KEY?: string
   /** 后端服务的环境类型 */
   readonly MODE: ServiceEnvType
 }

@@ -8,6 +8,7 @@ import {
   DEFAULT_ALOVA_OPTIONS,
   DEFAULT_BACKEND_OPTIONS,
 } from './config'
+import { decryptResponse, encryptRequest, isEncryptedResponse } from './crypto'
 import {
   handleBusinessError,
   handleRefreshToken,
@@ -72,6 +73,7 @@ function showRequestError(message: string, networkError: boolean) {
 export function createAlovaInstance(
   alovaConfig: Service.AlovaConfig,
   backendConfig?: Service.BackendConfig,
+  crypto = true,
 ) {
   const _backendConfig = { ...DEFAULT_BACKEND_OPTIONS, ...backendConfig }
   const _alovaConfig = { ...DEFAULT_ALOVA_OPTIONS, ...alovaConfig }
@@ -88,6 +90,9 @@ export function createAlovaInstance(
         method.config.headers['Content-Type'] = 'application/x-www-form-urlencoded'
         method.data = new URLSearchParams(method.data as URLSearchParams).toString()
       }
+      // 仅标记 encrypt 的接口参与加密：追加加密标记、SM2 保护的 SM4 密钥与加密请求体
+      if (crypto)
+        encryptRequest(method)
       alovaConfig.beforeRequest?.(method)
     }),
     responded: onResponseRefreshToken({
@@ -100,8 +105,22 @@ export function createAlovaInstance(
           if (method.meta?.isBlob)
             return response.blob()
 
-          // 返回json数据
-          const apiData = await response.json()
+          // 返回json数据：加密响应先用本次请求的 SM4 密钥解密
+          const encrypted = crypto && isEncryptedResponse(response)
+          let apiData: any
+          try {
+            apiData = encrypted
+              ? await decryptResponse(response, method)
+              : await response.json()
+          }
+          catch (error) {
+            const message = encrypted
+              ? '响应解密失败，请检查前后端加密配置'
+              : (error as Error).message
+            if (!method.meta?.silentError)
+              window.$message?.error(message)
+            return handleServiceResult({ code: 0, message, data: null }, false)
+          }
           // 请求成功
           if (apiData[_backendConfig.codeKey] === _backendConfig.successCode)
             return handleServiceResult(apiData)

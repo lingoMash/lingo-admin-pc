@@ -1,6 +1,6 @@
 import type { MenuOption } from 'naive-ui'
 import { router } from '@/router'
-import { staticRoutes } from '@/router/routes.static'
+import { homeRoute, staticRoutes } from '@/router/routes.static'
 import { fetchUserRoutes } from '@/service'
 import { $t } from '@/utils'
 import { createMenus, createRoutes, generateCacheRoutes } from './helper'
@@ -69,17 +69,22 @@ export const useRouteStore = defineStore('route-store', {
           window.$message.error($t(`app.getRouteError`))
           throw error
         }
-        this.rowRoutes = rowRoutes
+
+        // 首页始终可用：后端菜单未下发首页时静态补齐，作为登录落地页与未知路由兜底
+        const mergedRoutes = rowRoutes.some(route => route.name === homeRoute.name || route.path === homeRoute.path)
+          ? rowRoutes
+          : [homeRoute, ...rowRoutes]
+        this.rowRoutes = mergedRoutes
 
         // Generate actual route and insert
-        const routes = createRoutes(rowRoutes)
+        const routes = createRoutes(mergedRoutes)
         router.addRoute(routes)
 
         // Generate side menu
-        this.menus = createMenus(rowRoutes)
+        this.menus = createMenus(mergedRoutes)
 
         // Generate the route cache
-        this.cacheRoutes = generateCacheRoutes(rowRoutes)
+        this.cacheRoutes = generateCacheRoutes(mergedRoutes)
 
         this.isInitAuthRoute = true
       }

@@ -91,6 +91,13 @@ declare namespace Ws {
     attachments?: ChatAttachmentRef[]
   }
 
+  /** 模型用量：输入 / 输出 / 合计 token */
+  interface ChatUsage {
+    input: number
+    output: number
+    total: number
+  }
+
   /** 聊天增量负载 */
   interface ChatDeltaPayload {
     conversationId?: string
@@ -102,6 +109,8 @@ declare namespace Ws {
     name?: string
     /** 工具调用 id，仅工具事件携带 */
     toolCallId?: string
+    /** 工具入参 JSON，仅 tool_call 携带 */
+    arguments?: unknown
   }
 
   /** 聊天完成负载 */
@@ -112,6 +121,8 @@ declare namespace Ws {
     /** 停止原因：completed / cancelled / max_steps 等 */
     status?: string
     finishReason?: string
+    /** 模型用量：旧服务端可能缺省 */
+    usage?: ChatUsage
   }
 
   /** 回复开始负载：新会话在此拿到 id 与初始标题 */
@@ -147,6 +158,11 @@ declare namespace Ws {
     title: string
   }
 
+  /** 会话删除完成负载 */
+  interface ChatConversationDeletedPayload {
+    conversationId: string
+  }
+
   /** 聊天错误负载 */
   interface ChatErrorPayload {
     code: string
@@ -166,6 +182,7 @@ declare namespace Ws {
     'chat.conversations': ChatConversationsPayload
     'chat.history': ChatHistoryPayload
     'chat.conversation.title': ChatConversationTitlePayload
+    'chat.conversation.deleted': ChatConversationDeletedPayload
   }
 
   /** 一次性连接票据 */

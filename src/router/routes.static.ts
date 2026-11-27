@@ -1,38 +1,23 @@
+/**
+ * 首页：静态注册，保证任何账号登录后都有可访问的落地页；
+ * 后端菜单已包含首页时不再重复注入（见 store/router）。
+ */
+export const homeRoute: AppRoute.RowRoute = {
+  name: 'home',
+  path: '/home',
+  title: '首页',
+  requiresAuth: true,
+  icon: 'icon-park-outline:home',
+  pinTab: true,
+  order: 0,
+  menuType: 'page',
+  componentPath: '/home/index.vue',
+  id: 0,
+  pid: null,
+}
+
 export const staticRoutes: AppRoute.RowRoute[] = [
-  {
-    name: 'dashboard',
-    path: '/dashboard',
-    title: '仪表盘',
-    requiresAuth: true,
-    icon: 'icon-park-outline:analysis',
-    menuType: 'dir',
-    componentPath: null,
-    id: 1,
-    pid: null,
-  },
-  {
-    name: 'workbench',
-    path: '/dashboard/workbench',
-    title: '工作台',
-    requiresAuth: true,
-    icon: 'icon-park-outline:alarm',
-    pinTab: true,
-    menuType: 'page',
-    componentPath: '/dashboard/workbench/index.vue',
-    id: 101,
-    pid: 1,
-  },
-  {
-    name: 'monitor',
-    path: '/dashboard/monitor',
-    title: '监控页',
-    requiresAuth: true,
-    icon: 'icon-park-outline:anchor',
-    menuType: 'page',
-    componentPath: '/dashboard/monitor/index.vue',
-    id: 102,
-    pid: 1,
-  },
+  homeRoute,
   {
     name: 'multi',
     path: '/multi',
@@ -317,40 +302,6 @@ export const staticRoutes: AppRoute.RowRoute[] = [
     componentPath: 'null',
     id: 505,
     pid: 5,
-  },
-  {
-    name: 'permission',
-    path: '/permission',
-    title: '权限',
-    requiresAuth: true,
-    icon: 'icon-park-outline:people-safe',
-    menuType: 'dir',
-    componentPath: null,
-    id: 6,
-    pid: null,
-  },
-  {
-    name: 'permissionDemo',
-    path: '/permission/permission',
-    title: '权限示例',
-    requiresAuth: true,
-    icon: 'icon-park-outline:right-user',
-    componentPath: '/demo/permission/permission/index.vue',
-    id: 601,
-    pid: 6,
-  },
-  {
-    name: 'justSuper',
-    path: '/permission/just-super',
-    title: 'super可见',
-    requiresAuth: true,
-    roles: [
-      'super',
-    ],
-    icon: 'icon-park-outline:wrong-user',
-    componentPath: '/demo/permission/just-super/index.vue',
-    id: 602,
-    pid: 6,
   },
   {
     name: 'setting',

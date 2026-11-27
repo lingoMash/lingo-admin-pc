@@ -28,10 +28,12 @@ export const CHAT_SUBTYPE = {
   CANCEL: 'chat.cancel',
   CONVERSATION_LIST: 'chat.conversation.list',
   CONVERSATION_OPEN: 'chat.conversation.open',
+  CONVERSATION_DELETE: 'chat.conversation.delete',
   CONVERSATIONS: 'chat.conversations',
   HISTORY: 'chat.history',
   STARTED: 'chat.started',
   TITLE: 'chat.conversation.title',
+  DELETED: 'chat.conversation.deleted',
 } as const
 
 /** 生成上行信封；`requestId` 缺省时由调用方直接使用返回的 `id` 做关联 */

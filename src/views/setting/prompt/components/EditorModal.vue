@@ -127,14 +127,14 @@ const rules: Record<string, FormItemRule | FormItemRule[]> = {
 
 const variableOptions = computed(() => {
   const builtin = builtinVariables.value.map(variable => ({
-    label: `${variable.label} {{{${variable.name}}}}`,
+    label: `${variable.label} {{${variable.name}}}`,
     key: variable.name,
     disabled: activeTab.value === 'system' && !variable.systemAllowed,
   }))
   const custom = formModel.value.customVariables
     .filter(item => customKeyRule.test(item.key))
     .map(item => ({
-      label: `custom.${item.key}`,
+      label: `{{custom.${item.key}}}`,
       key: `custom.${item.key}`,
     }))
   return [
@@ -341,7 +341,7 @@ async function submitModal() {
       <n-empty v-if="formModel.customVariables.length === 0" :description="$t('system.prompt.customVariableEmpty')" size="small" />
       <n-space v-else vertical>
         <n-flex v-for="(item, index) in formModel.customVariables" :key="index" align="center">
-          <n-input v-model:value="item.key" :maxlength="64" placeholder="product_name" class="w-220px" />
+          <n-input v-model:value="item.key" :maxlength="64" placeholder="product_name" style="width: 220px" />
           <n-input v-model:value="item.value" :maxlength="200" :placeholder="$t('system.prompt.variableValue')" />
           <n-button size="small" type="error" quaternary @click="removeVariable(index)">
             {{ $t('common.delete') }}

@@ -65,6 +65,19 @@ export function parseSystemErrorPayload(message: Ws.Envelope): Ws.ErrorPayload |
   }
 }
 
+/** 归一化强制下线负载 */
+export function parseKickPayload(message: Ws.Envelope): Ws.KickPayload | null {
+  const data = asRecord(message.data)
+  if (!data || typeof data.reason !== 'string' || !data.reason)
+    return null
+  return {
+    reason: data.reason,
+    operatorId: typeof data.operatorId === 'string' ? data.operatorId : undefined,
+    operatorName: typeof data.operatorName === 'string' ? data.operatorName : undefined,
+    kickedAt: typeof data.kickedAt === 'number' ? data.kickedAt : message.ts,
+  }
+}
+
 /** 归一化系统通知负载；通知字段保持宽松，未识别字段原样保留 */
 export function parseNoticePayload(message: Ws.Envelope): Ws.NoticePayload {
   const data = asRecord(message.data)

@@ -10,6 +10,7 @@ import {
   parseChatErrorPayload,
   parseChatHistoryPayload,
   parseChatStartedPayload,
+  parseKickPayload,
   parseNoticePayload,
   parsePongPayload,
   parseReadyPayload,
@@ -17,7 +18,7 @@ import {
   SYSTEM_SUBTYPE,
   wsClient,
 } from '@/service/ws'
-import { local } from '@/utils'
+import { $t, local } from '@/utils'
 
 /** 系统通知保留上限，避免长时间在线无限增长 */
 const MAX_NOTICES = 50
@@ -279,8 +280,17 @@ export const useRealtimeStore = defineStore('realtime-store', {
       wsClient.onStatusChange((status) => {
         this.status = status
         if (status === 'open') {
+          if (this.chat.lastError?.code === 'too_many_connections')
+            this.chat.lastError = null
           // 重连后刷新会话列表与当前会话历史，避免错过离线期间的模型回复
           this.requestConversations()
+        }
+        // 连接数超限：服务端以 4409 关闭，明确提示原因，等待其它页面释放后自动重试
+        if (status === 'closed' && wsClient.lastCloseCode === 4409) {
+          this.chat.lastError = {
+            code: 'too_many_connections',
+            message: '连接数超过上限，请关闭其他已登录页面，连接将自动恢复',
+          }
         }
         // 连接最终关闭时，仍在等待回复的消息不会再有结果，统一标记失败
         if (status === 'closed' && this.chat.busy) {
@@ -347,6 +357,24 @@ export const useRealtimeStore = defineStore('realtime-store', {
             return
           }
           this.lastError = payload
+          return
+        }
+        case SYSTEM_SUBTYPE.KICK: {
+          const payload = parseKickPayload(message)
+          if (!payload) {
+            this.unhandled(message)
+            return
+          }
+          // 令牌版本已被提升：停止重连、提示原因并清理登录态
+          wsClient.stop()
+          window.$message.warning(
+            payload.operatorName
+              ? $t('online.kickedByAdmin', { operator: payload.operatorName })
+              : $t('online.kicked'),
+          )
+          void import('@/store/auth').then(({ useAuthStore }) => {
+            useAuthStore().logout(false)
+          })
           return
         }
         default:

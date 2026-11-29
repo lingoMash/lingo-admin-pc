@@ -28,8 +28,8 @@ const rules = computed(() => {
   }
 })
 const formValue = ref({
-  account: 'super',
-  pwd: '123456',
+  account: 'admin',
+  pwd: '123123',
 })
 const isRemember = ref(false)
 const isLoading = ref(false)
@@ -101,10 +101,22 @@ function checkUserAccount() {
     </n-h2>
     <n-form ref="formRef" :rules="rules" :model="formValue" :show-label="false" size="large" @submit.prevent="handleLogin">
       <n-form-item path="account">
-        <n-input v-model:value="formValue.account" clearable :placeholder="$t('login.accountPlaceholder')" :input-props="{ autocomplete: 'username', autofocus: true }" />
+        <n-input
+          v-model:value="formValue.account"
+          clearable
+          :placeholder="$t('login.accountPlaceholder')"
+          :input-props="{ 'autocomplete': 'username', 'autofocus': true, 'id': 'login-account', 'name': 'account', 'aria-label': t('login.accountLabel') }"
+        />
       </n-form-item>
       <n-form-item path="pwd">
-        <n-input v-model:value="formValue.pwd" type="password" :placeholder="$t('login.passwordPlaceholder')" clearable show-password-on="click" :input-props="{ autocomplete: 'current-password' }">
+        <n-input
+          v-model:value="formValue.pwd"
+          type="password"
+          :placeholder="$t('login.passwordPlaceholder')"
+          clearable
+          show-password-on="click"
+          :input-props="{ 'autocomplete': 'current-password', 'id': 'login-password', 'name': 'password', 'aria-label': t('login.passwordLabel') }"
+        >
           <template #password-invisible-icon>
             <icon-park-outline-preview-close-one />
           </template>
@@ -125,7 +137,7 @@ function checkUserAccount() {
         <n-button block type="primary" size="large" attr-type="submit" :loading="isLoading" :disabled="isLoading">
           {{ $t('login.signIn') }}
         </n-button>
-        <n-flex>
+        <n-flex justify="center">
           <n-text>{{ $t('login.noAccountText') }}</n-text>
           <n-button type="primary" text @click="toOtherForm('register')">
             {{ $t('login.signUp') }}
@@ -133,26 +145,6 @@ function checkUserAccount() {
         </n-flex>
       </n-space>
     </n-form>
-    <n-divider>
-      <span op-80>{{ $t('login.or') }}</span>
-    </n-divider>
-    <n-space justify="center">
-      <n-button circle>
-        <template #icon>
-          <n-icon><icon-park-outline-wechat /></n-icon>
-        </template>
-      </n-button>
-      <n-button circle>
-        <template #icon>
-          <n-icon><icon-park-outline-tencent-qq /></n-icon>
-        </template>
-      </n-button>
-      <n-button circle>
-        <template #icon>
-          <n-icon><icon-park-outline-github-one /></n-icon>
-        </template>
-      </n-button>
-    </n-space>
     <SliderCaptcha
       :show="captchaVisible"
       @update:show="handleCaptchaVisibleChange"

@@ -44,8 +44,12 @@ export class WsClient {
   private lastMessageAt = 0
   private reconnectAttempt = 0
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private limitRetryTimer: ReturnType<typeof setTimeout> | null = null
+  private limitRetryHandler: (() => void) | null = null
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null
   private queue: Ws.Envelope[] = []
+  /** 最近一次连接关闭码：供 UI 区分连接数超限等终止原因 */
+  private closeCode: number | null = null
 
   private readonly handlers = new Map<string, Set<Ws.Handler>>()
   private readonly anyHandlers = new Set<Ws.Handler>()
@@ -67,6 +71,11 @@ export class WsClient {
     return this.readyPayload
   }
 
+  /** 最近一次连接关闭码；null 表示尚未关闭或已成功连上 */
+  get lastCloseCode() {
+    return this.closeCode
+  }
+
   /** 幂等启动：已连接、正在连接或等待重连时直接返回 */
   start() {
     if (!this.hasToken())
@@ -81,6 +90,7 @@ export class WsClient {
   stop() {
     this.manualStop = true
     this.clearReconnectTimer()
+    this.clearLimitRetry()
     this.stopHeartbeat()
     this.queue = []
     this.readyPayload = null
@@ -142,6 +152,7 @@ export class WsClient {
   }
 
   private async connect() {
+    this.clearLimitRetry()
     this.setStatus(this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting')
 
     let ticket: Ws.Ticket | null = null
@@ -195,6 +206,8 @@ export class WsClient {
 
   private handleOpen() {
     this.reconnectAttempt = 0
+    this.closeCode = null
+    this.clearLimitRetry()
     this.lastMessageAt = Date.now()
     this.setStatus('open')
     this.flushQueue()
@@ -246,14 +259,22 @@ export class WsClient {
     this.stopHeartbeat()
     this.socket = null
     this.readyPayload = null
+    this.closeCode = code
 
     if (this.manualStop || !this.hasToken()) {
       this.setStatus('closed')
       return
     }
     if (code === 4409) {
-      // 单用户连接数超限：立即重试只会持续失败，等待用户关闭其它页面
-      console.warn('[ws] 连接数超过上限，停止自动重连')
+      // 单用户连接数超限：保持未连接状态，等其它页面释放后再重试
+      console.warn('[ws] 连接数超过上限，等待其它页面释放连接')
+      this.setStatus('closed')
+      this.scheduleLimitRetry()
+      return
+    }
+    if (code === 4403) {
+      // 被管理员强制下线：令牌版本已提升，不再重连，登录态由 system.kick 或下次 401 兜底
+      console.warn('[ws] 已被强制下线，停止自动重连')
       this.setStatus('closed')
       return
     }
@@ -289,6 +310,42 @@ export class WsClient {
       if (!this.manualStop)
         void this.connect()
     }, delay)
+  }
+
+  /**
+   * 连接数超限后的恢复：保持「未连接」状态，等页面重新可见 / 聚焦或 30 秒后重试一次。
+   * 不进入普通退避重连，避免在其它页面仍占用连接时反复取票。
+   */
+  private scheduleLimitRetry() {
+    this.clearLimitRetry()
+    const retry = () => {
+      this.clearLimitRetry()
+      if (this.manualStop || this.socket || !this.hasToken())
+        return
+      this.reconnectAttempt = 0
+      void this.connect()
+    }
+    this.limitRetryHandler = retry
+    window.addEventListener('focus', retry)
+    document.addEventListener('visibilitychange', this.handleLimitVisibility)
+    this.limitRetryTimer = setTimeout(retry, 30_000)
+  }
+
+  private readonly handleLimitVisibility = () => {
+    if (document.visibilityState === 'visible')
+      this.limitRetryHandler?.()
+  }
+
+  private clearLimitRetry() {
+    if (this.limitRetryTimer) {
+      clearTimeout(this.limitRetryTimer)
+      this.limitRetryTimer = null
+    }
+    if (this.limitRetryHandler) {
+      window.removeEventListener('focus', this.limitRetryHandler)
+      document.removeEventListener('visibilitychange', this.handleLimitVisibility)
+      this.limitRetryHandler = null
+    }
   }
 
   private flushQueue() {

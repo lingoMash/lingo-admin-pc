@@ -18,6 +18,7 @@ export const SYSTEM_SUBTYPE = {
   PONG: 'system.pong',
   NOTICE: 'system.notice',
   ERROR: 'system.error',
+  KICK: 'system.kick',
 } as const
 
 export const CHAT_SUBTYPE = {

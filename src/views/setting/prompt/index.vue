@@ -221,20 +221,12 @@ const columns: DataTableColumns<Entity.PromptSummary> = [
 <template>
   <n-card>
     <template #header>
-      <NButton v-if="hasTool('prompt.create')" type="primary" @click="editorRef!.openModal('add')">
-        <template #icon>
-          <icon-park-outline-add-one />
-        </template>
-        {{ $t('system.prompt.create') }}
-      </NButton>
-    </template>
-    <template #header-extra>
       <NFlex>
         <NInput
           v-model:value="searchModel.keyword"
           :placeholder="$t('system.prompt.searchKeyword')"
           clearable
-          class="w-200px"
+          style="width: 220px"
           @keyup.enter="getPrompts"
         />
         <NSelect
@@ -242,9 +234,9 @@ const columns: DataTableColumns<Entity.PromptSummary> = [
           :options="statusOptions"
           :placeholder="$t('system.prompt.statusAll')"
           clearable
-          class="w-140px"
+          class="w-150px"
         />
-        <NButton type="primary" secondary @click="getPrompts">
+        <NButton type="primary" @click="getPrompts">
           <template #icon>
             <icon-park-outline-search />
           </template>
@@ -255,6 +247,16 @@ const columns: DataTableColumns<Entity.PromptSummary> = [
             <icon-park-outline-refresh />
           </template>
           {{ $t('system.prompt.reset') }}
+        </NButton>
+      </NFlex>
+    </template>
+    <template #header-extra>
+      <NFlex>
+        <NButton v-if="hasTool('prompt.create')" type="primary" @click="editorRef!.openModal('add')">
+          <template #icon>
+            <icon-park-outline-add-one />
+          </template>
+          {{ $t('system.prompt.create') }}
         </NButton>
       </NFlex>
     </template>

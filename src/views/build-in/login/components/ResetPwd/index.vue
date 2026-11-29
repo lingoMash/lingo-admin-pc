@@ -42,6 +42,7 @@ function handleRegister() {
           v-model:value="formValue.account"
           clearable
           :placeholder="$t('login.resetPasswordPlaceholder')"
+          :input-props="{ 'autocomplete': 'username', 'id': 'reset-account', 'name': 'account', 'aria-label': t('login.resetPasswordLabel') }"
         />
       </n-form-item>
       <n-form-item>

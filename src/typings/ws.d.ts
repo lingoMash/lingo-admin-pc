@@ -57,6 +57,18 @@ declare namespace Ws {
     [key: string]: unknown
   }
 
+  /** 强制下线负载（system.kick）：服务端下发后关闭连接 */
+  interface KickPayload {
+    /** 下线原因 */
+    reason: string
+    /** 操作人 id（雪花 id，字符串传输） */
+    operatorId?: string
+    /** 操作人账号 */
+    operatorName?: string
+    /** 强制下线时间（毫秒时间戳） */
+    kickedAt: number
+  }
+
   /** 会话摘要：列表、开始与历史共用 */
   interface ChatConversation {
     id: string
@@ -175,6 +187,7 @@ declare namespace Ws {
     'system.pong': PongPayload
     'system.notice': NoticePayload
     'system.error': ErrorPayload
+    'system.kick': KickPayload
     'chat.delta': ChatDeltaPayload
     'chat.done': ChatDonePayload
     'chat.error': ChatErrorPayload

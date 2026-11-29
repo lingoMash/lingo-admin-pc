@@ -165,12 +165,11 @@ function generateProxyFromConfig(
     if (typeof serviceUrl === 'string' && serviceUrl.trim()) {
       const proxyPath = `/${proxyPrefix}${serviceName}`
 
-      const isWs = serviceUrl.startsWith('ws://') || serviceUrl.startsWith('wss://')
-      // 生成代理配置
+      // 同一后端同时承载 REST 与 WebSocket：开启 ws 让升级请求也经代理转发
       proxyConfig[proxyPath] = {
         target: serviceUrl,
         changeOrigin: true,
-        ws: isWs,
+        ws: true,
         rewrite: (path: string): string => path.replace(new RegExp(`^/${proxyPrefix}${serviceName}`), ''),
       }
 

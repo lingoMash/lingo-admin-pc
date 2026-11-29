@@ -393,6 +393,31 @@
         "config": "Config"
       }
     },
+    "llm": {
+      "test": "Model test",
+      "testTitle": "Model online test",
+      "status": "Model status",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "provider": "Provider",
+      "model": "Default model",
+      "prompt": "Test input",
+      "promptPlaceholder": "Enter a message to verify model connectivity",
+      "system": "System prompt (optional)",
+      "systemPlaceholder": "Leave empty to use the server default",
+      "modelOverride": "Model override (optional)",
+      "modelPlaceholder": "Leave empty to use the default model",
+      "run": "Run test",
+      "result": "Test result",
+      "content": "Reply",
+      "reasoning": "Reasoning",
+      "finishReason": "Finish reason",
+      "usage": "Usage",
+      "usageValue": "Input {input} · Output {output} · Total {total}",
+      "toolCalls": "Tool calls",
+      "emptyPrompt": "Please enter test content",
+      "disabledTip": "Model capability is disabled; test is unavailable"
+    },
     "loginLog": {
       "userName": "Username",
       "ip": "IP",

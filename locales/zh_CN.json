@@ -393,6 +393,31 @@
         "config": "配置"
       }
     },
+    "llm": {
+      "test": "模型测试",
+      "testTitle": "模型在线测试",
+      "status": "模型状态",
+      "enabled": "已启用",
+      "disabled": "未启用",
+      "provider": "提供方",
+      "model": "默认模型",
+      "prompt": "测试输入",
+      "promptPlaceholder": "输入一段话验证模型连通性",
+      "system": "系统提示（可选）",
+      "systemPlaceholder": "留空使用服务端默认系统提示",
+      "modelOverride": "模型覆盖（可选）",
+      "modelPlaceholder": "留空使用默认模型",
+      "run": "发起测试",
+      "result": "测试结果",
+      "content": "回复内容",
+      "reasoning": "推理过程",
+      "finishReason": "结束原因",
+      "usage": "用量",
+      "usageValue": "输入 {input} · 输出 {output} · 合计 {total}",
+      "toolCalls": "工具调用",
+      "emptyPrompt": "请输入测试内容",
+      "disabledTip": "模型能力未启用，无法发起测试"
+    },
     "loginLog": {
       "userName": "用户名",
       "ip": "IP",

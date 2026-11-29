@@ -20,13 +20,15 @@ import {
   NTag,
 } from 'naive-ui'
 import { renderProCopyableText } from 'pro-naive-ui'
+import ModelTestModal from './components/ModelTestModal.vue'
 
-const { hasTool } = usePermission()
+const { hasPermission, hasTool } = usePermission()
 const { label, options: dictOptions } = useDict()
 const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 
 const groups = ref<Entity.ToolModuleGroup[]>([])
 const totalModules = ref(0)
+const modelTestVisible = ref(false)
 const page = ref(1)
 const pageSize = ref(10)
 const searchModel = reactive<{
@@ -324,12 +326,17 @@ const columns: DataTableColumns<Entity.Tool> = [
     </template>
 
     <template #header-extra>
-      <NButton type="primary" secondary @click="getTools">
-        <template #icon>
-          <icon-park-outline-refresh />
-        </template>
-        {{ $t('common.reload') }}
-      </NButton>
+      <NFlex :size="8">
+        <NButton v-if="hasPermission('super')" secondary @click="modelTestVisible = true">
+          {{ $t('system.llm.test') }}
+        </NButton>
+        <NButton type="primary" secondary @click="getTools">
+          <template #icon>
+            <icon-park-outline-refresh />
+          </template>
+          {{ $t('common.reload') }}
+        </NButton>
+      </NFlex>
     </template>
 
     <div class="tool-groups">
@@ -449,6 +456,8 @@ const columns: DataTableColumns<Entity.Tool> = [
         </NFlex>
       </template>
     </NModal>
+
+    <ModelTestModal v-model:show="modelTestVisible" />
   </n-card>
 </template>
 

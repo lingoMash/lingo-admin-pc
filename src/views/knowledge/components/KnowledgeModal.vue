@@ -261,7 +261,8 @@ defineExpose({ open })
 
 .kb-modal-sub {
   margin: 0 0 16px;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--kb-muted);
 }
 
@@ -327,7 +328,8 @@ defineExpose({ open })
 }
 
 .kb-scope-desc {
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--kb-muted);
 }
 
@@ -350,8 +352,8 @@ defineExpose({ open })
 }
 
 .kb-preview-title {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .kb-preview-row {
@@ -359,7 +361,7 @@ defineExpose({ open })
   justify-content: space-between;
   gap: 8px;
   margin-top: 12px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--kb-muted);
 }
 

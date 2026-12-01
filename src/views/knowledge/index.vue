@@ -34,7 +34,7 @@ import {
   uploadFile,
 } from '@/service'
 import { $t, formatDateTime } from '@/utils'
-import { NButton, NSpace, NTag, useThemeVars } from 'naive-ui'
+import { NButton, NFlex, NSpace, NTag, useThemeVars } from 'naive-ui'
 import KnowledgeModal from './components/KnowledgeModal.vue'
 
 interface FolderTreeOption extends TreeOption {
@@ -854,7 +854,8 @@ const columns = computed<DataTableColumns<KbDocument>>(() => [
   {
     title: $t('knowledge.documentStatus'),
     key: 'status',
-    width: 100,
+    width: '6em',
+    align: 'center',
     render: row => h(
       NTag,
       {
@@ -869,42 +870,41 @@ const columns = computed<DataTableColumns<KbDocument>>(() => [
   {
     title: $t('knowledge.documentChunks'),
     key: 'chunkCount',
-    width: 80,
+    width: '5em',
+    align: 'center',
   },
   {
     title: $t('common.actions'),
     key: 'actions',
-    width: 190,
-    render: row => h('div', { class: 'kb-doc-actions' }, [
-      h(NButton, {
-        text: true,
-        type: 'primary',
-        size: 'small',
-        onClick: () => openPreview(row),
-      }, { default: () => $t('knowledge.documentView') }),
-      canDocUpdate.value
-        ? h(NButton, {
-            text: true,
-            size: 'small',
-            onClick: () => openDocEdit(row),
-          }, { default: () => $t('common.edit') })
-        : null,
-      canIngest.value && row.fileId
-        ? h(NButton, {
-            text: true,
-            size: 'small',
-            onClick: () => reindexDoc(row),
-          }, { default: () => $t('knowledge.documentReindex') })
-        : null,
-      canDocDelete.value
-        ? h(NButton, {
-            text: true,
-            size: 'small',
-            type: 'error',
-            onClick: () => deleteDoc(row),
-          }, { default: () => $t('common.delete') })
-        : null,
-    ]),
+    width: '19em',
+    align: 'center',
+    render: row => h(NSpace, { justify: 'center' }, {
+      default: () => [
+        h(NButton, {
+          size: 'small',
+          onClick: () => openPreview(row),
+        }, { default: () => $t('knowledge.documentView') }),
+        canDocUpdate.value
+          ? h(NButton, {
+              size: 'small',
+              onClick: () => openDocEdit(row),
+            }, { default: () => $t('common.edit') })
+          : null,
+        canIngest.value && row.fileId
+          ? h(NButton, {
+              size: 'small',
+              onClick: () => reindexDoc(row),
+            }, { default: () => $t('knowledge.documentReindex') })
+          : null,
+        canDocDelete.value
+          ? h(NButton, {
+              size: 'small',
+              type: 'error',
+              onClick: () => deleteDoc(row),
+            }, { default: () => $t('common.delete') })
+          : null,
+      ],
+    }),
   },
 ])
 
@@ -958,7 +958,7 @@ onBeforeUnmount(cancelPoll)
   <div class="knowledge-page" :style="themeStyle">
     <n-card :content-style="{ padding: 0 }">
       <template #header>
-        <NSpace align="center" :size="8" wrap>
+        <NFlex>
           <n-input
             v-model:value="keyword"
             :placeholder="$t('knowledge.searchPlaceholder')"
@@ -971,7 +971,7 @@ onBeforeUnmount(cancelPoll)
             :options="statusOptions"
             :placeholder="$t('knowledge.allStatus')"
             clearable
-            style="width: 140px"
+            style="width: 150px"
             @update:value="() => { page = 1; loadDocs() }"
           />
           <NButton type="primary" @click="applySearch">
@@ -980,21 +980,23 @@ onBeforeUnmount(cancelPoll)
             </template>
             {{ $t('common.search') }}
           </NButton>
-          <NButton secondary @click="resetSearch">
+          <NButton strong secondary @click="resetSearch">
             <template #icon>
-              <icon-park-outline-refresh />
+              <icon-park-outline-redo />
             </template>
             {{ $t('common.reset') }}
           </NButton>
-        </NSpace>
+        </NFlex>
       </template>
       <template #header-extra>
-        <NButton v-if="canCreateSpace" type="primary" @click="modalRef?.open()">
-          <template #icon>
-            <icon-park-outline-add-one />
-          </template>
-          {{ $t('knowledge.createSpace') }}
-        </NButton>
+        <NFlex>
+          <NButton v-if="canCreateSpace" type="primary" @click="modalRef?.open()">
+            <template #icon>
+              <icon-park-outline-add-one />
+            </template>
+            {{ $t('knowledge.createSpace') }}
+          </NButton>
+        </NFlex>
       </template>
 
       <div class="kb-tabs">
@@ -1027,18 +1029,21 @@ onBeforeUnmount(cancelPoll)
           </div>
           <div v-if="canFolderManage || canSpaceWrite" class="kb-tree-actions">
             <template v-if="canFolderManage">
-              <NButton text type="primary" size="small" @click="openFolderCreate">
+              <NButton size="small" type="primary" secondary @click="openFolderCreate">
+                <template #icon>
+                  <icon-park-outline-add-one />
+                </template>
                 {{ $t('knowledge.folderCreate') }}
               </NButton>
-              <NButton text size="small" :disabled="!selectedFolder" @click="openFolderEdit">
+              <NButton size="small" :disabled="!selectedFolder" @click="openFolderEdit">
                 {{ $t('common.edit') }}
               </NButton>
-              <NButton text size="small" type="error" :disabled="!selectedFolder" @click="deleteFolder">
+              <NButton size="small" type="error" :disabled="!selectedFolder" @click="deleteFolder">
                 {{ $t('common.delete') }}
               </NButton>
             </template>
             <n-dropdown v-if="canSpaceWrite" trigger="click" :options="spaceActionOptions" @select="onSpaceAction">
-              <NButton text size="small">
+              <NButton size="small" secondary>
                 {{ $t('knowledge.spaceActions') }}
               </NButton>
             </n-dropdown>
@@ -1102,16 +1107,18 @@ onBeforeUnmount(cancelPoll)
                 · {{ summarySource }}
               </template>
             </span>
-            <NSpace :size="8" class="kb-side-actions">
-              <NButton v-if="canSummaryEdit" size="small" quaternary @click="openSummaryEdit">
-                {{ $t('common.edit') }}
-              </NButton>
-              <NButton v-if="canSummaryEdit" size="small" secondary @click="rebuildSummary">
-                {{ $t('knowledge.summaryRebuild') }}
-              </NButton>
-              <NButton v-if="canIngest" size="small" type="primary" :loading="uploading" @click="triggerUpload">
+            <NSpace vertical :size="8" class="kb-side-actions">
+              <NButton v-if="canIngest" size="small" type="primary" block :loading="uploading" @click="triggerUpload">
                 {{ $t('knowledge.upload') }}
               </NButton>
+              <NFlex v-if="canSummaryEdit" justify="center" :size="8">
+                <NButton size="small" secondary @click="openSummaryEdit">
+                  {{ $t('common.edit') }}
+                </NButton>
+                <NButton size="small" secondary @click="rebuildSummary">
+                  {{ $t('knowledge.summaryRebuild') }}
+                </NButton>
+              </NFlex>
             </NSpace>
             <span class="kb-side-meta">
               {{ $t('knowledge.summaryCompiledAt', { time: formatDateTime(selectedFolder.summaryCompiledAt) }) }}
@@ -1133,7 +1140,7 @@ onBeforeUnmount(cancelPoll)
           <div v-if="currentSpace.description" class="kb-space-desc">
             {{ currentSpace.description }}
           </div>
-          <NButton v-if="canGrantManage" text type="primary" size="small" @click="openGrants">
+          <NButton v-if="canGrantManage" size="small" type="primary" secondary block @click="openGrants">
             {{ $t('knowledge.grantManage') }}
           </NButton>
         </aside>
@@ -1372,14 +1379,19 @@ onBeforeUnmount(cancelPoll)
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 42px;
+  gap: 6px;
+  height: 44px;
   padding: 0;
   border: none;
   background: transparent;
   color: var(--kb-muted);
   font-size: 14px;
   cursor: pointer;
+  transition: color 0.2s;
+}
+
+.kb-tab:hover {
+  color: var(--kb-text);
 }
 
 .kb-tab.active {
@@ -1408,7 +1420,7 @@ onBeforeUnmount(cancelPoll)
 }
 
 .kb-tree-pane {
-  padding: 12px;
+  padding: 16px;
   border-right: 1px solid var(--kb-border);
 }
 
@@ -1417,16 +1429,15 @@ onBeforeUnmount(cancelPoll)
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 0 8px;
-  font-size: 12px;
+  padding: 0 0 12px;
 }
 
 .kb-tree-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 0 0 8px;
-  font-size: 12px;
+  gap: 8px;
+  padding: 0 0 12px;
 }
 
 .kb-tree-empty {
@@ -1468,18 +1479,18 @@ onBeforeUnmount(cancelPoll)
 }
 
 .kb-main-head {
-  padding: 12px 16px;
+  padding: 16px 20px;
 }
 
 .kb-main-title {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--kb-text);
 }
 
 .kb-main-sub {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--kb-muted);
 }
 
@@ -1489,6 +1500,7 @@ onBeforeUnmount(cancelPoll)
 
 .kb-doc-title {
   font-size: 14px;
+  font-weight: 500;
   color: var(--kb-text);
 }
 
@@ -1496,12 +1508,6 @@ onBeforeUnmount(cancelPoll)
   margin-top: 2px;
   font-size: 12px;
   color: var(--kb-muted);
-}
-
-.kb-doc-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .kb-side {
@@ -1518,8 +1524,8 @@ onBeforeUnmount(cancelPoll)
 }
 
 .kb-side-title {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--kb-text);
 }
 
@@ -1527,31 +1533,34 @@ onBeforeUnmount(cancelPoll)
   display: block;
   margin: 12px 0 8px;
   font-size: 14px;
-  line-height: 20px;
+  line-height: 22px;
   color: var(--kb-text);
 }
 
 .kb-side-meta {
   display: block;
   font-size: 12px;
+  line-height: 18px;
   color: var(--kb-muted);
 }
 
 .kb-side-actions {
-  margin: 12px 0 8px;
+  width: 100%;
+  margin: 16px 0 12px;
 }
 
 .kb-side-note {
   display: block;
   margin-top: 4px;
   font-size: 12px;
+  line-height: 18px;
   color: var(--kb-muted);
 }
 
 .kb-space-desc {
-  margin-bottom: 8px;
-  font-size: 12px;
-  line-height: 18px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--kb-muted);
 }
 
@@ -1608,7 +1617,7 @@ onBeforeUnmount(cancelPoll)
 }
 
 .kb-divider {
-  margin: 12px 0;
+  margin: 16px 0;
 }
 
 .kb-perm-row {
@@ -1616,7 +1625,7 @@ onBeforeUnmount(cancelPoll)
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--kb-muted);
 }
 

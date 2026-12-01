@@ -37,6 +37,12 @@ const rules = computed<Record<string, FormItemRule | FormItemRule[]>>(() => ({
     message: t('knowledge.spaceNameRequired'),
     trigger: ['input', 'blur'],
   },
+  description: {
+    required: true,
+    whitespace: true,
+    message: t('knowledge.spaceDescriptionRequired'),
+    trigger: ['input', 'blur'],
+  },
 }))
 
 const visibilityOptions = computed<Array<{ value: KbSpaceType, label: string, desc: string, disabled: boolean }>>(() => [
@@ -171,6 +177,16 @@ defineExpose({ open })
           <n-form-item :label="t('knowledge.spaceName')" path="name">
             <n-input v-model:value="form.name" :placeholder="t('knowledge.spaceNamePlaceholder')" :maxlength="128" />
           </n-form-item>
+          <n-form-item :label="t('knowledge.spaceDescription')" path="description">
+            <n-input
+              v-model:value="form.description"
+              type="textarea"
+              :maxlength="1000"
+              show-count
+              :autosize="{ minRows: 3, maxRows: 4 }"
+              :placeholder="t('knowledge.spaceDescriptionPlaceholder')"
+            />
+          </n-form-item>
           <n-form-item :label="t('knowledge.spaceType')">
             <div class="kb-scope-grid">
               <button
@@ -197,16 +213,6 @@ defineExpose({ open })
               filterable
               clearable
               :placeholder="t('knowledge.spaceDeptPlaceholder')"
-            />
-          </n-form-item>
-          <n-form-item :label="t('knowledge.spaceDescription')">
-            <n-input
-              v-model:value="form.description"
-              type="textarea"
-              :maxlength="1000"
-              show-count
-              :autosize="{ minRows: 3, maxRows: 4 }"
-              :placeholder="t('knowledge.spaceDescriptionPlaceholder')"
             />
           </n-form-item>
         </n-form>

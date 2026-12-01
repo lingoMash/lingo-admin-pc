@@ -422,6 +422,7 @@
     "spaceDeptRequired": "Please select a department",
     "spaceDescription": "Description",
     "spaceDescriptionPlaceholder": "What does this knowledge base cover",
+    "spaceDescriptionRequired": "Please enter a description",
     "spacePreview": "Permission preview",
     "spaceVisibleRange": "Visibility",
     "spaceReadTool": "Browse requires",

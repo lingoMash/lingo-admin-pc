@@ -422,6 +422,7 @@
     "spaceDeptRequired": "请选择归属部门",
     "spaceDescription": "描述",
     "spaceDescriptionPlaceholder": "这个知识库收录什么内容",
+    "spaceDescriptionRequired": "请输入知识库描述",
     "spacePreview": "权限预览",
     "spaceVisibleRange": "可见范围",
     "spaceReadTool": "浏览条件",

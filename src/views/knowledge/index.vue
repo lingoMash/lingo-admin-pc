@@ -75,6 +75,7 @@ const folderModal = reactive({
   id: null as string | null,
   name: '',
   parentKey: '',
+  sort: 0,
 })
 const docModal = reactive({ visible: false, id: '', title: '', folderId: '' })
 const summaryModal = reactive({ visible: false, text: '' })
@@ -539,6 +540,7 @@ function openFolderCreate() {
   folderModal.id = null
   folderModal.name = ''
   folderModal.parentKey = selectedFolderId.value ?? ROOT_FOLDER_KEY
+  folderModal.sort = 0
   folderModal.visible = true
 }
 
@@ -549,6 +551,7 @@ function openFolderEdit() {
   folderModal.id = selectedFolder.value.id
   folderModal.name = selectedFolder.value.name
   folderModal.parentKey = selectedFolder.value.parentId ?? ROOT_FOLDER_KEY
+  folderModal.sort = selectedFolder.value.sort
   folderModal.visible = true
 }
 
@@ -563,7 +566,7 @@ async function saveFolder() {
   const parentId = folderModal.parentKey === ROOT_FOLDER_KEY ? null : folderModal.parentKey
   const res = folderModal.mode === 'create'
     ? await createKbFolder(spaceId.value, { parentId, name })
-    : await updateKbFolder(spaceId.value, folderModal.id!, { parentId, name })
+    : await updateKbFolder(spaceId.value, folderModal.id!, { parentId, name, sort: folderModal.sort })
   if (!res.isSuccess)
     return
   folderModal.visible = false

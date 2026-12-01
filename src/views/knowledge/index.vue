@@ -615,7 +615,7 @@ async function onUpload(event: Event) {
   let failed = 0
   try {
     for (const file of files) {
-      if (!/\.(?:md|markdown|txt)$/i.test(file.name)) {
+      if (!/\.(?:md|markdown|txt|pdf|docx|xlsx)$/i.test(file.name)) {
         failed += 1
         continue
       }
@@ -839,7 +839,7 @@ function statusType(status: KbDocumentStatus): 'default' | 'success' | 'warning'
 }
 
 function docTypeLabel(doc: KbDocument) {
-  return doc.docType === 'markdown' ? 'Markdown' : doc.docType === 'text' ? 'TXT' : doc.docType
+  return doc.docType === 'markdown' ? 'Markdown' : doc.docType === 'text' ? 'TXT' : doc.docType.toUpperCase()
 }
 
 const columns = computed<DataTableColumns<KbDocument>>(() => [
@@ -1348,7 +1348,7 @@ onBeforeUnmount(cancelPoll)
       ref="uploadInputRef"
       type="file"
       multiple
-      accept=".md,.markdown,.txt"
+      accept=".md,.markdown,.txt,.pdf,.docx,.xlsx"
       class="kb-upload-input"
       @change="onUpload"
     >

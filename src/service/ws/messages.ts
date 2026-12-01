@@ -137,7 +137,32 @@ export function parseChatDonePayload(message: Ws.Envelope): Ws.ChatDonePayload {
     status: typeof data.status === 'string' ? data.status : undefined,
     finishReason: typeof data.finishReason === 'string' ? data.finishReason : undefined,
     usage: parseUsage(data.usage),
+    citations: parseCitations(data.citations),
   }
+}
+
+/** 归一化知识库引用：缺少标题的条目丢弃，避免渲染空来源 */
+function parseCitations(value: unknown): Ws.ChatCitation[] | undefined {
+  if (!Array.isArray(value))
+    return undefined
+  return value
+    .map((item): Ws.ChatCitation | null => {
+      const data = asRecord(item)
+      if (!data || typeof data.title !== 'string' || !data.title)
+        return null
+      return {
+        spaceId: typeof data.spaceId === 'string' ? data.spaceId : undefined,
+        folderId: typeof data.folderId === 'string' ? data.folderId : undefined,
+        docId: typeof data.docId === 'string' ? data.docId : undefined,
+        chunkId: typeof data.chunkId === 'string' ? data.chunkId : undefined,
+        title: data.title,
+        path: typeof data.path === 'string' ? data.path : undefined,
+        snippet: typeof data.snippet === 'string' ? data.snippet : undefined,
+        seq: typeof data.seq === 'number' ? data.seq : undefined,
+        score: typeof data.score === 'number' ? data.score : undefined,
+      }
+    })
+    .filter((item): item is Ws.ChatCitation => item !== null)
 }
 
 /** 归一化聊天错误负载 */

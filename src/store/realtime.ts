@@ -42,10 +42,16 @@ export interface RealtimeChatToolStep {
   status: 'calling' | 'done'
 }
 
+/** 知识库引用：字段与 chat.done.citations 一致，可回链到管理页 */
 export interface RealtimeCitation {
+  spaceId?: string
+  folderId?: string
   docId?: string
+  chunkId?: string
   title: string
   path?: string
+  snippet?: string
+  seq?: number
   score?: number
 }
 
@@ -488,6 +494,9 @@ export const useRealtimeStore = defineStore('realtime-store', {
           }
           if (payload.usage)
             target.usage = payload.usage
+          // 引用只在有命中时写入；空数组保持 undefined，界面不渲染来源区
+          if (payload.citations?.length)
+            target.citations = payload.citations
           if (payload.status)
             target.stopStatus = payload.status
           if (!this.chat.activeId && payload.conversationId)

@@ -125,6 +125,20 @@ declare namespace Ws {
     arguments?: unknown
   }
 
+  /** 一次知识库检索命中：字段与后端 kb.search / kb.ask 的 hits 一致 */
+  interface ChatCitation {
+    spaceId?: string
+    folderId?: string
+    docId?: string
+    chunkId?: string
+    title: string
+    path?: string
+    snippet?: string
+    seq?: number
+    /** 关键词匹配得分（分，不是百分比） */
+    score?: number
+  }
+
   /** 聊天完成负载 */
   interface ChatDonePayload {
     conversationId?: string
@@ -135,6 +149,8 @@ declare namespace Ws {
     finishReason?: string
     /** 模型用量：旧服务端可能缺省 */
     usage?: ChatUsage
+    /** 本轮回复引用的知识库片段；无引用时为空数组或省略 */
+    citations?: ChatCitation[]
   }
 
   /** 回复开始负载：新会话在此拿到 id 与初始标题 */

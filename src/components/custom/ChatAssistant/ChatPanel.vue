@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { InputInst } from 'naive-ui'
-import type { RealtimeChatMessage } from '@/store'
+import type { RealtimeChatMessage, RealtimeCitation } from '@/store'
 import botAvatar from '@/assets/images/chat-assistant.png'
 import { uploadFile } from '@/service'
 import { useAppStore, useAuthStore, useChatUiStore, useRealtimeStore } from '@/store'
@@ -39,6 +39,7 @@ const appStore = useAppStore()
 const authStore = useAuthStore()
 const realtime = useRealtimeStore()
 const chatUi = useChatUiStore()
+const router = useRouter()
 
 const draft = ref('')
 const attachments = ref<ChatAttachment[]>([])
@@ -377,7 +378,6 @@ function displayAttachment(item: ChatAttachment): Ws.ChatAttachment {
 async function handleSend() {
   if (!canSend.value)
     return
-  const contextKey = chatUi.contextKey
   submitting.value = true
   try {
     const uploaded = await uploadAttachments()
@@ -389,9 +389,6 @@ async function handleSend() {
     const requestId = realtime.sendChat(content, uploaded)
     if (!requestId)
       return
-    // 文件是否真正入库由 agent 调用 kb.ingest 决定；这里只标记目录概要待刷新
-    if (contextKey && uploaded.length > 0)
-      chatUi.markScopeDirty(contextKey)
     draft.value = ''
     attachments.value = []
   }
@@ -414,6 +411,22 @@ function handleOpenConversation(id: string) {
   if (!realtime.openConversation(id))
     return
   nextTick(scrollToBottom)
+}
+
+/** 引用回链：跳到知识库管理页并定位空间 / 目录 / 文档 */
+function openCitation(citation: RealtimeCitation) {
+  if (!citation.spaceId || !citation.docId || !router.hasRoute('knowledgeLibrary')) {
+    window.$message.info(t('chat.citationUnavailable'))
+    return
+  }
+  router.push({
+    path: '/knowledge/library',
+    query: {
+      spaceId: citation.spaceId,
+      folderId: citation.folderId,
+      docId: citation.docId,
+    },
+  })
 }
 
 /** 删除会话：二次确认后由服务端校验归属并执行，成功回执再移除列表项 */
@@ -649,21 +662,26 @@ defineExpose({ focusComposer })
 
                 <div v-if="message.citations?.length" class="chat-citations">
                   <div class="chat-citations-label">
-                    参考来源 {{ message.citations.length }}
+                    {{ $t('chat.citations', { count: message.citations.length }) }}
                   </div>
-                  <div
+                  <button
                     v-for="(citation, index) in message.citations"
-                    :key="index"
+                    :key="citation.chunkId || index"
+                    type="button"
                     class="chat-citation"
+                    :title="citation.snippet || citation.title"
+                    @click="openCitation(citation)"
                   >
-                    <div class="chat-citation-top">
+                    <span class="chat-citation-top">
                       <span class="chat-citation-title">{{ citation.title }}</span>
-                      <span v-if="citation.score != null" class="chat-score">{{ citation.score }}%</span>
-                    </div>
-                    <div v-if="citation.path" class="chat-citation-path">
+                      <span v-if="citation.score != null" class="chat-score">
+                        {{ $t('chat.citationScore', { score: citation.score }) }}
+                      </span>
+                    </span>
+                    <span v-if="citation.path" class="chat-citation-path">
                       {{ citation.path }}
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 </div>
 
                 <div v-if="message.usage || stopText(message)" class="chat-meta">
@@ -1170,10 +1188,21 @@ defineExpose({ focusComposer })
   }
 
   .chat-citation {
+    display: block;
+    width: 100%;
     margin-top: 4px;
     padding: 6px 8px;
+    border: none;
     background-color: color-mix(in srgb, currentColor 8%, transparent);
     border-radius: 6px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .chat-citation:hover {
+    background-color: color-mix(in srgb, currentColor 14%, transparent);
   }
 
   .chat-citation-top {
@@ -1195,6 +1224,7 @@ defineExpose({ focusComposer })
   }
 
   .chat-citation-path {
+    display: block;
     margin-top: 2px;
     font-size: 12px;
     opacity: 0.7;

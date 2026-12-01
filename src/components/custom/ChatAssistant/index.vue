@@ -164,8 +164,6 @@ function onLauncherClick() {
     panelOpen.value = false
     return
   }
-  // 手动打开时清掉上一次知识库上下文，保持开放式对话
-  chatUi.clearContext()
   panelOpen.value = true
   nextTick(() => panelRef.value?.focusComposer())
 }

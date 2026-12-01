@@ -387,33 +387,3 @@ export const staticRoutes: AppRoute.RowRoute[] = [
   },
 
 ]
-
-/**
- * 知识库原型固定路由。
- * 后端菜单与授权接入前先由前端固定挂载，接入后删除本地注入即可。
- */
-export const knowledgeRoutes: AppRoute.RowRoute[] = [
-  {
-    name: 'knowledge',
-    path: '/knowledge',
-    title: '知识库',
-    requiresAuth: true,
-    icon: 'icon-park-outline:book-one',
-    menuType: 'dir',
-    componentPath: null,
-    id: 900,
-    pid: null,
-    order: 20,
-  },
-  {
-    name: 'knowledgeLibrary',
-    path: '/knowledge/library',
-    title: '知识库管理',
-    requiresAuth: true,
-    icon: 'icon-park-outline:folder-open',
-    componentPath: '/knowledge/index.vue',
-    id: 901,
-    pid: 900,
-    order: 1,
-  },
-]

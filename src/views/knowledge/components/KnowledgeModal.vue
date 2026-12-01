@@ -1,76 +1,76 @@
 <script setup lang="ts">
 import type { FormInst, FormItemRule } from 'naive-ui'
-import type { KnowledgeDraft, SpaceType } from '../data'
+import type { KbSpaceCreatePayload, KbSpaceType } from '@/service'
+import { fetchDepts } from '@/service'
 import { useThemeVars } from 'naive-ui'
 
-const emit = defineEmits<{
-  success: [payload: KnowledgeDraft]
+const props = defineProps<{
+  /** 是否具备空间管理工具：个人库自助创建不受限 */
+  canManage: boolean
 }>()
 
+const emit = defineEmits<{
+  success: [payload: KbSpaceCreatePayload]
+}>()
+
+const { t } = useI18n()
 const show = ref(false)
+const submitting = ref(false)
 const formRef = ref<FormInst>()
 const themeVars = useThemeVars()
+const deptOptions = ref<Array<{ label: string, key: string, children?: any[] }>>([])
 
-function createForm(): KnowledgeDraft {
+function createForm(): KbSpaceCreatePayload {
   return {
     name: '',
-    visibility: 'department',
-    deptId: 12,
+    spaceType: 'personal',
+    deptId: null,
     description: '',
   }
 }
 
-const form = ref<KnowledgeDraft>(createForm())
+const form = ref<KbSpaceCreatePayload>(createForm())
 
-const rules: Record<string, FormItemRule | FormItemRule[]> = {
+const rules = computed<Record<string, FormItemRule | FormItemRule[]>>(() => ({
   name: {
     required: true,
-    message: '请输入知识库名称',
+    message: t('knowledge.spaceNameRequired'),
     trigger: ['input', 'blur'],
   },
-}
+}))
 
-const deptOptions = [
+const visibilityOptions = computed<Array<{ value: KbSpaceType, label: string, desc: string, disabled: boolean }>>(() => [
   {
-    label: '售后部',
-    key: 12,
-    children: [
-      { label: '一线支持', key: 121 },
-      { label: '二线支持', key: 122 },
-    ],
+    value: 'personal',
+    label: t('knowledge.spaceTypePersonal'),
+    desc: t('knowledge.spaceTypePersonalDesc'),
+    disabled: false,
   },
-  { label: '财务部', key: 13 },
-  { label: '人事部', key: 14 },
-]
-
-const visibilityOptions: Array<{ value: SpaceType, label: string, desc: string }> = [
-  { value: 'personal', label: '个人', desc: '仅自己可见' },
-  { value: 'department', label: '部门', desc: '本部门及下级' },
-  { value: 'company', label: '公司', desc: '全公司可见' },
-]
+  {
+    value: 'department',
+    label: t('knowledge.spaceTypeDepartment'),
+    desc: t('knowledge.spaceTypeDepartmentDesc'),
+    disabled: !props.canManage,
+  },
+  {
+    value: 'company',
+    label: t('knowledge.spaceTypeCompany'),
+    desc: t('knowledge.spaceTypeCompanyDesc'),
+    disabled: !props.canManage,
+  },
+])
 
 const preview = computed(() => {
-  if (form.value.visibility === 'personal') {
-    return {
-      tag: '仅自己',
-      count: '1 人',
-      scope: '仅自己',
-      note: '个人库不会出现在部门与公司知识库列表中。',
-    }
-  }
-  if (form.value.visibility === 'department') {
-    return {
-      tag: '部门可见',
-      count: '12 人',
-      scope: '售后部及下级',
-      note: '创建后可在「权限设置」调整；目录只能收紧，不能放大。',
-    }
-  }
+  const scope = form.value.spaceType === 'personal'
+    ? t('knowledge.spaceTypePersonalDesc')
+    : form.value.spaceType === 'department'
+      ? t('knowledge.spaceTypeDepartmentDesc')
+      : t('knowledge.spaceTypeCompanyDesc')
   return {
-    tag: '公司可见',
-    count: '286 人',
-    scope: '全公司',
-    note: '公司级知识库需要 kb.manage 权限，成员需具备 kb.ask 才能检索。',
+    scope,
+    note: form.value.spaceType === 'personal'
+      ? t('knowledge.spacePersonalNote')
+      : t('knowledge.spaceGrantNote'),
   }
 })
 
@@ -84,9 +84,26 @@ const modalStyle = computed<Record<string, string>>(() => ({
   'maxWidth': 'calc(100vw - 32px)',
 }))
 
-function open() {
+async function loadDepts() {
+  if (!props.canManage)
+    return
+  const res = await fetchDepts()
+  if (res.isSuccess)
+    deptOptions.value = toOptions(res.data ?? [])
+}
+
+function toOptions(nodes: Entity.Dept[]): Array<{ label: string, key: string, children?: any[] }> {
+  return nodes.map(node => ({
+    label: node.name,
+    key: node.id,
+    ...(node.children?.length ? { children: toOptions(node.children) } : {}),
+  }))
+}
+
+async function open() {
   form.value = createForm()
   show.value = true
+  void loadDepts()
   nextTick(() => formRef.value?.restoreValidation())
 }
 
@@ -94,11 +111,12 @@ function close() {
   show.value = false
 }
 
-function onVisibility(value: SpaceType) {
-  form.value.visibility = value
-  if (value === 'department')
-    form.value.deptId = form.value.deptId ?? 12
-  else
+function onVisibility(value: KbSpaceType) {
+  const option = visibilityOptions.value.find(item => item.value === value)
+  if (option?.disabled)
+    return
+  form.value.spaceType = value
+  if (value !== 'department')
     form.value.deptId = null
 }
 
@@ -109,8 +127,22 @@ async function submit() {
   catch {
     return
   }
-  emit('success', { ...form.value, name: form.value.name.trim() })
-  close()
+  if (form.value.spaceType === 'department' && !form.value.deptId) {
+    window.$message.warning(t('knowledge.spaceDeptRequired'))
+    return
+  }
+  submitting.value = true
+  try {
+    emit('success', {
+      ...form.value,
+      name: form.value.name.trim(),
+      description: form.value.description?.trim() || null,
+    })
+    close()
+  }
+  finally {
+    submitting.value = false
+  }
 }
 
 defineExpose({ open })
@@ -120,7 +152,7 @@ defineExpose({ open })
   <n-modal
     v-model:show="show"
     preset="card"
-    title="新建知识库"
+    :title="t('knowledge.createSpace')"
     :mask-closable="false"
     :segmented="{ content: true, action: true }"
     :style="modalStyle"
@@ -128,7 +160,7 @@ defineExpose({ open })
     <div class="kb-modal-body">
       <div class="kb-modal-form">
         <p class="kb-modal-sub">
-          可见范围决定谁能检索到这个库
+          {{ t('knowledge.spaceScopeHint') }}
         </p>
         <n-form
           ref="formRef"
@@ -136,64 +168,64 @@ defineExpose({ open })
           :rules="rules"
           label-placement="top"
         >
-          <n-form-item label="知识库名称" path="name">
-            <n-input v-model:value="form.name" placeholder="例如：售后知识库" :maxlength="64" />
+          <n-form-item :label="t('knowledge.spaceName')" path="name">
+            <n-input v-model:value="form.name" :placeholder="t('knowledge.spaceNamePlaceholder')" :maxlength="128" />
           </n-form-item>
-          <n-form-item label="可见范围">
+          <n-form-item :label="t('knowledge.spaceType')">
             <div class="kb-scope-grid">
               <button
                 v-for="item in visibilityOptions"
                 :key="item.value"
                 type="button"
                 class="kb-scope-card"
-                :class="{ active: form.visibility === item.value }"
+                :class="{ active: form.spaceType === item.value, disabled: item.disabled }"
+                :disabled="item.disabled"
                 @click="onVisibility(item.value)"
               >
                 <span class="kb-scope-top">
-                  <span class="kb-radio" :class="{ active: form.visibility === item.value }" />
+                  <span class="kb-radio" :class="{ active: form.spaceType === item.value }" />
                   <span class="kb-scope-title">{{ item.label }}</span>
                 </span>
                 <span class="kb-scope-desc">{{ item.desc }}</span>
               </button>
             </div>
           </n-form-item>
-          <n-form-item label="归属部门">
+          <n-form-item v-if="form.spaceType === 'department'" :label="t('knowledge.spaceDept')">
             <n-tree-select
               v-model:value="form.deptId"
               :options="deptOptions"
-              :disabled="form.visibility !== 'department'"
               filterable
               clearable
-              placeholder="选择归属部门"
+              :placeholder="t('knowledge.spaceDeptPlaceholder')"
             />
           </n-form-item>
-          <n-form-item label="描述">
+          <n-form-item :label="t('knowledge.spaceDescription')">
             <n-input
               v-model:value="form.description"
               type="textarea"
-              :maxlength="200"
+              :maxlength="1000"
               show-count
               :autosize="{ minRows: 3, maxRows: 4 }"
-              placeholder="这个知识库收录什么内容"
+              :placeholder="t('knowledge.spaceDescriptionPlaceholder')"
             />
           </n-form-item>
         </n-form>
       </div>
       <aside class="kb-preview">
         <div class="kb-preview-head">
-          <span class="kb-preview-title">权限预览</span>
+          <span class="kb-preview-title">{{ t('knowledge.spacePreview') }}</span>
           <n-tag size="small" :bordered="false" type="success">
-            {{ preview.tag }}
+            {{ form.spaceType === 'personal' ? t('knowledge.spaceTypePersonal') : form.spaceType === 'department' ? t('knowledge.spaceTypeDepartment') : t('knowledge.spaceTypeCompany') }}
           </n-tag>
         </div>
         <div class="kb-preview-row">
-          <span>可见成员</span><b>{{ preview.count }}</b>
+          <span>{{ t('knowledge.spaceVisibleRange') }}</span><b>{{ preview.scope }}</b>
         </div>
         <div class="kb-preview-row">
-          <span>可见范围</span><b>{{ preview.scope }}</b>
+          <span>{{ t('knowledge.spaceReadTool') }}</span><b>kb.read</b>
         </div>
         <div class="kb-preview-row">
-          <span>检索条件</span><b>具备 kb.ask</b>
+          <span>{{ t('knowledge.spaceAskTool') }}</span><b>kb.ask</b>
         </div>
         <n-divider style="margin: 16px 0" />
         <n-text depth="3" class="kb-preview-note">
@@ -204,10 +236,10 @@ defineExpose({ open })
     <template #action>
       <n-space justify="end">
         <n-button @click="close">
-          取消
+          {{ t('common.cancel') }}
         </n-button>
-        <n-button type="primary" @click="submit">
-          创建知识库
+        <n-button type="primary" :loading="submitting" @click="submit">
+          {{ t('knowledge.spaceCreate') }}
         </n-button>
       </n-space>
     </template>
@@ -250,6 +282,11 @@ defineExpose({ open })
 .kb-scope-card.active {
   border-color: var(--kb-primary);
   background: var(--kb-primary-soft);
+}
+
+.kb-scope-card.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .kb-scope-top {

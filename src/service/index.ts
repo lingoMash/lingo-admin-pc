@@ -1,4 +1,5 @@
 export * from './api/file'
+export * from './api/knowledge'
 export * from './api/list'
 export * from './api/llm'
 export * from './api/login'

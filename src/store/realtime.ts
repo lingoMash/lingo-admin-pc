@@ -42,6 +42,13 @@ export interface RealtimeChatToolStep {
   status: 'calling' | 'done'
 }
 
+export interface RealtimeCitation {
+  docId?: string
+  title: string
+  path?: string
+  score?: number
+}
+
 export interface RealtimeChatMessage {
   /** 上行消息请求 id（助手消息与 requestId 一致），用于关联 delta / done / error */
   id: string
@@ -60,6 +67,8 @@ export interface RealtimeChatMessage {
   usage?: Ws.ChatUsage
   /** 停止原因，来自 chat.done.status */
   stopStatus?: string
+  /** 知识库引用；后端 chat.done 支持后下发 */
+  citations?: RealtimeCitation[]
 }
 
 interface RealtimeState {

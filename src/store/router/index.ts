@@ -1,6 +1,6 @@
 import type { MenuOption } from 'naive-ui'
 import { router } from '@/router'
-import { homeRoute, staticRoutes } from '@/router/routes.static'
+import { homeRoute, knowledgeRoutes, staticRoutes } from '@/router/routes.static'
 import { fetchUserRoutes } from '@/service'
 import { $t } from '@/utils'
 import { createMenus, createRoutes, generateCacheRoutes } from './helper'
@@ -12,6 +12,13 @@ interface RoutesStatus {
   activeMenu: string | null
   cacheRoutes: string[]
 }
+
+/** 原型阶段：知识库使用前端固定路由，后端菜单接入后删除这段合并逻辑 */
+function mergePrototypeRoutes(routes: AppRoute.RowRoute[]) {
+  const names = new Set(routes.map(route => route.name))
+  return [...routes, ...knowledgeRoutes.filter(route => !names.has(route.name))]
+}
+
 export const useRouteStore = defineStore('route-store', {
   state: (): RoutesStatus => {
     return {
@@ -71,9 +78,11 @@ export const useRouteStore = defineStore('route-store', {
         }
 
         // 首页始终可用：后端菜单未下发首页时静态补齐，作为登录落地页与未知路由兜底
-        const mergedRoutes = rowRoutes.some(route => route.name === homeRoute.name || route.path === homeRoute.path)
-          ? rowRoutes
-          : [homeRoute, ...rowRoutes]
+        const mergedRoutes = mergePrototypeRoutes(
+          rowRoutes.some(route => route.name === homeRoute.name || route.path === homeRoute.path)
+            ? rowRoutes
+            : [homeRoute, ...rowRoutes],
+        )
         this.rowRoutes = mergedRoutes
 
         // Generate actual route and insert

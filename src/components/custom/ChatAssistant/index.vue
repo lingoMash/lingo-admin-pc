@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ChatPanel from './ChatPanel.vue'
 import botAvatar from '@/assets/images/chat-assistant.png'
+import { useChatUiStore } from '@/store'
 import { $t } from '@/utils/i18n'
 
 /** 浮动图标直径与视口边距（px） */
@@ -24,6 +25,7 @@ const launcherPosition = reactive({
 
 const panelOpen = ref(false)
 const panelRef = ref<InstanceType<typeof ChatPanel>>()
+const chatUi = useChatUiStore()
 
 const dragState = reactive({
   active: false,
@@ -158,15 +160,42 @@ function onLauncherClick() {
     suppressClick = false
     return
   }
-  panelOpen.value = !panelOpen.value
-  if (panelOpen.value)
-    nextTick(() => panelRef.value?.focusComposer())
+  if (panelOpen.value) {
+    panelOpen.value = false
+    return
+  }
+  // 手动打开时清掉上一次知识库上下文，保持开放式对话
+  chatUi.clearContext()
+  panelOpen.value = true
+  nextTick(() => panelRef.value?.focusComposer())
 }
 
 function handleEscape(event: KeyboardEvent) {
   if (event.key === 'Escape' && panelOpen.value)
     panelOpen.value = false
 }
+
+/** 统一对话窗口：外部（如知识库）请求打开时带知识范围展开面板 */
+watch(() => chatUi.open, (open) => {
+  if (!open)
+    return
+  panelOpen.value = true
+  nextTick(() => panelRef.value?.focusComposer())
+}, { immediate: true })
+
+watch(() => chatUi.requestId, () => {
+  if (!chatUi.open)
+    return
+  panelOpen.value = true
+  nextTick(() => panelRef.value?.focusComposer())
+})
+
+watch(panelOpen, (open) => {
+  if (open)
+    chatUi.open = true
+  else if (chatUi.open)
+    chatUi.open = false
+})
 
 watch([viewportWidth, viewportHeight], () => {
   launcherPosition.x = clampInRange(

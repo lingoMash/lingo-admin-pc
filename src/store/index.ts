@@ -3,6 +3,7 @@ import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 
 export * from './app/index'
 export * from './auth'
+export * from './chat-ui'
 export * from './dict'
 export * from './realtime'
 export * from './router'

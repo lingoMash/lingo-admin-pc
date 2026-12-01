@@ -3,7 +3,7 @@ import type { InputInst } from 'naive-ui'
 import type { RealtimeChatMessage } from '@/store'
 import botAvatar from '@/assets/images/chat-assistant.png'
 import { uploadFile } from '@/service'
-import { useAppStore, useAuthStore, useRealtimeStore } from '@/store'
+import { useAppStore, useAuthStore, useChatUiStore, useRealtimeStore } from '@/store'
 import DOMPurify from 'dompurify'
 import { MdPreview } from 'md-editor-v3'
 import { useThemeVars } from 'naive-ui'
@@ -38,6 +38,7 @@ const themeVars = useThemeVars()
 const appStore = useAppStore()
 const authStore = useAuthStore()
 const realtime = useRealtimeStore()
+const chatUi = useChatUiStore()
 
 const draft = ref('')
 const attachments = ref<ChatAttachment[]>([])
@@ -97,6 +98,15 @@ const statusColor = computed(() => {
     return themeVars.value.errorColor
   return themeVars.value.warningColor
 })
+
+/** 知识库只是 agent 的一个能力入口：外部打开时预填提示词，不强制对话范围 */
+watch(() => chatUi.requestId, () => {
+  const prompt = chatUi.consumePrompt()
+  if (!prompt)
+    return
+  draft.value = prompt
+  nextTick(() => inputRef.value?.focus())
+}, { immediate: true })
 
 /** 消息或流式内容变化后自动贴底：正文、推理与工具轨迹任一变化都要跟随 */
 const scrollKey = computed(() => {
@@ -367,6 +377,7 @@ function displayAttachment(item: ChatAttachment): Ws.ChatAttachment {
 async function handleSend() {
   if (!canSend.value)
     return
+  const contextKey = chatUi.contextKey
   submitting.value = true
   try {
     const uploaded = await uploadAttachments()
@@ -378,6 +389,9 @@ async function handleSend() {
     const requestId = realtime.sendChat(content, uploaded)
     if (!requestId)
       return
+    // 文件是否真正入库由 agent 调用 kb.ingest 决定；这里只标记目录概要待刷新
+    if (contextKey && uploaded.length > 0)
+      chatUi.markScopeDirty(contextKey)
     draft.value = ''
     attachments.value = []
   }
@@ -449,6 +463,11 @@ defineExpose({ focusComposer })
         </template>
       </n-button>
     </header>
+
+    <div class="chat-capability-hint" :style="{ borderBottom: `1px solid ${themeVars.borderColor}`, color: themeVars.textColor3 }">
+      <icon-park-outline-book-one />
+      <span>可以直接问我知识库里的内容，或上传文件让我加入知识库</span>
+    </div>
 
     <div class="chat-body">
       <aside class="chat-sidebar" :style="{ borderColor: themeVars.borderColor }">
@@ -628,6 +647,25 @@ defineExpose({ focusComposer })
                   <span v-if="message.status === 'streaming'" class="stream-cursor" />
                 </template>
 
+                <div v-if="message.citations?.length" class="chat-citations">
+                  <div class="chat-citations-label">
+                    参考来源 {{ message.citations.length }}
+                  </div>
+                  <div
+                    v-for="(citation, index) in message.citations"
+                    :key="index"
+                    class="chat-citation"
+                  >
+                    <div class="chat-citation-top">
+                      <span class="chat-citation-title">{{ citation.title }}</span>
+                      <span v-if="citation.score != null" class="chat-score">{{ citation.score }}%</span>
+                    </div>
+                    <div v-if="citation.path" class="chat-citation-path">
+                      {{ citation.path }}
+                    </div>
+                  </div>
+                </div>
+
                 <div v-if="message.usage || stopText(message)" class="chat-meta">
                   <span v-if="message.usage">
                     {{ $t('chat.usageValue', { input: message.usage.input, output: message.usage.output, total: message.usage.total }) }}
@@ -767,6 +805,19 @@ defineExpose({ focusComposer })
 
   .chat-panel-resizing {
     user-select: none;
+  }
+
+  .chat-capability-hint {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .chat-capability-hint svg {
+    flex: none;
   }
 
   .chat-body {
@@ -1106,6 +1157,47 @@ defineExpose({ focusComposer })
     margin-top: 6px;
     font-size: 11px;
     opacity: 0.6;
+  }
+
+  .chat-citations {
+    margin-top: 8px;
+  }
+
+  .chat-citations-label {
+    margin-bottom: 4px;
+    font-size: 11px;
+    opacity: 0.6;
+  }
+
+  .chat-citation {
+    margin-top: 4px;
+    padding: 6px 8px;
+    background-color: color-mix(in srgb, currentColor 8%, transparent);
+    border-radius: 6px;
+  }
+
+  .chat-citation-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .chat-citation-title {
+    font-weight: 500;
+  }
+
+  .chat-score {
+    flex: none;
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  .chat-citation-path {
+    margin-top: 2px;
+    font-size: 12px;
+    opacity: 0.7;
   }
 
   /* Markdown 预览：复用 md-editor-v3，去掉编辑器外壳，只保留正文排版 */

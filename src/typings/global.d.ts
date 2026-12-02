@@ -48,7 +48,7 @@ declare namespace Storage {
 }
 
 declare namespace App {
-  type lang = 'zhCN' | 'enUS'
+  type lang = 'zh-CN' | 'en-US'
 }
 
 interface DictMap {

@@ -16,6 +16,8 @@ declare namespace Service {
     dataKey?: string
     /** 表示后端消息的属性字段 */
     msgKey?: string
+    /** 表示后端稳定业务错误码的属性字段（用于匹配 i18n 文案） */
+    errorCodeKey?: string
     /** 后端业务上定义的成功请求的状态 */
     successCode?: number | string
   }

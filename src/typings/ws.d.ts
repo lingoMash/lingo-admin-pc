@@ -101,6 +101,8 @@ declare namespace Ws {
     content: string
     /** 本条消息携带的附件 */
     attachments?: ChatAttachmentRef[]
+    /** 调用者界面语言（BCP 47），用于约束模型回答语言 */
+    locale?: string
   }
 
   /** 模型用量：输入 / 输出 / 合计 token */

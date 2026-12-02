@@ -48,7 +48,7 @@ if (authStore.isLogin)
 const appStore = useAppStore()
 
 const naiveLocale = computed(() => {
-  return naiveI18nOptions[appStore.lang] ? naiveI18nOptions[appStore.lang] : naiveI18nOptions.enUS
+  return naiveI18nOptions[appStore.lang] ? naiveI18nOptions[appStore.lang] : naiveI18nOptions['en-US']
 })
 </script>
 

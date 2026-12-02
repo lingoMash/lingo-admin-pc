@@ -18,6 +18,7 @@ import {
   SYSTEM_SUBTYPE,
   wsClient,
 } from '@/service/ws'
+import { i18n } from '@/modules/i18n'
 import { $t, local } from '@/utils'
 
 /** 系统通知保留上限，避免长时间在线无限增长 */
@@ -218,7 +219,12 @@ export const useRealtimeStore = defineStore('realtime-store', {
         fileId: item.fileId,
         ...(item.path ? { path: item.path } : {}),
       }))
-      const requestId = wsClient.sendChatMessage(text, { conversationId, attachments: refs })
+      const requestId = wsClient.sendChatMessage(text, {
+        conversationId,
+        attachments: refs,
+        // 界面语言随消息上行：后端据此约束模型回答语言
+        locale: String(i18n.global.locale.value),
+      })
       const now = Date.now()
       this.chat.messages.push({
         id: `${requestId}-user`,

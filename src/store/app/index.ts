@@ -1,4 +1,5 @@
 import type { GlobalThemeOverrides } from 'naive-ui'
+import { normalizeLang } from '@/modules/i18n'
 import { local, setLocale } from '@/utils'
 import { colord } from 'colord'
 import { set } from 'radash'
@@ -23,7 +24,7 @@ export const useAppStore = defineStore('app-store', {
   state: () => {
     return {
       footerText: VITE_COPYRIGHT_INFO,
-      lang: VITE_DEFAULT_LANG,
+      lang: normalizeLang(VITE_DEFAULT_LANG),
       theme: themeConfig as GlobalThemeOverrides,
       primaryColor: themeConfig.common.primaryColor,
       collapsed: false,
@@ -78,9 +79,10 @@ export const useAppStore = defineStore('app-store', {
       this.setPrimaryColor(this.primaryColor)
     },
     setAppLang(lang: App.lang) {
-      setLocale(lang)
-      local.set('lang', lang)
-      this.lang = lang
+      const next = normalizeLang(lang)
+      setLocale(next)
+      local.set('lang', next)
+      this.lang = next
     },
     /* 设置主题色 */
     setPrimaryColor(color: string) {
@@ -132,5 +134,9 @@ export const useAppStore = defineStore('app-store', {
   },
   persist: {
     storage: localStorage,
+    // 兼容历史持久化的 zhCN / enUS，恢复到统一标识
+    afterHydrate: (context) => {
+      context.store.lang = normalizeLang(context.store.lang)
+    },
   },
 })

@@ -5,11 +5,11 @@ const appStore = useAppStore()
 const options = [
   {
     label: 'English',
-    value: 'enUS',
+    value: 'en-US',
   },
   {
     label: '中文',
-    value: 'zhCN',
+    value: 'zh-CN',
   },
 ]
 </script>

@@ -1,12 +1,39 @@
+import { i18n } from '@/modules/i18n'
 import { fetchUpdateToken } from '@/service'
 import { useAuthStore } from '@/store'
-import { local } from '@/utils'
+import { $t, local } from '@/utils'
 import {
   ERROR_NO_TIP_STATUS,
   ERROR_STATUS,
 } from './config'
 
 type ErrorStatus = keyof typeof ERROR_STATUS
+
+/** 按稳定业务错误码取本地化文案；未收录的码返回 null 走回退 */
+function translateErrorCode(code?: string) {
+  if (!code)
+    return null
+  const key = `error.${code}`
+  return i18n.global.te(key) ? $t(key) : null
+}
+
+/**
+ * 业务错误文案优先级：
+ * 1. error_code 命中 locales.error.* → 使用本地化文案；
+ * 2. 中文环境 → 保留后端具体 message（更精确）；
+ * 3. 其他语言 → 回退 HTTP 状态通用文案，避免英文界面出现中文。
+ */
+function resolveBusinessMessage(data: Record<string, any>, config: Required<Service.BackendConfig>) {
+  const localized = translateErrorCode(data[config.errorCodeKey])
+  if (localized)
+    return localized
+
+  if (i18n.global.locale.value === 'zh-CN' && data[config.msgKey])
+    return data[config.msgKey]
+
+  const status = data[config.codeKey] as ErrorStatus
+  return $t(ERROR_STATUS[status] || ERROR_STATUS.default)
+}
 
 /**
  * @description: 处理请求成功，但返回后端服务器报错
@@ -15,15 +42,13 @@ type ErrorStatus = keyof typeof ERROR_STATUS
  * @return {*}
  */
 export function handleResponseError(response: Response, silent = false) {
+  const errorCode: ErrorStatus = response.status as ErrorStatus
   const error: Service.RequestError = {
     errorType: 'Response Error',
-    code: 0,
-    message: ERROR_STATUS.default,
+    code: errorCode,
+    message: $t(ERROR_STATUS[errorCode] || ERROR_STATUS.default),
     data: null,
   }
-  const errorCode: ErrorStatus = response.status as ErrorStatus
-  const message = ERROR_STATUS[errorCode] || ERROR_STATUS.default
-  Object.assign(error, { code: errorCode, message })
 
   if (!silent)
     showError(error)
@@ -39,11 +64,11 @@ export function handleResponseError(response: Response, silent = false) {
  * @return {*}
  */
 export function handleBusinessError(data: Record<string, any>, config: Required<Service.BackendConfig>, silent = false) {
-  const { codeKey, msgKey } = config
+  const { codeKey } = config
   const error: Service.RequestError = {
     errorType: 'Business Error',
     code: data[codeKey],
-    message: data[msgKey],
+    message: resolveBusinessMessage(data, config),
     data: data.data,
   }
 

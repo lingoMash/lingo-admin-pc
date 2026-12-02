@@ -42,16 +42,60 @@ const showMobileDrawer = ref(false)
 
 const sidebarWidth = ref(240)
 const sidebarCollapsedWidth = ref(64)
+const SIDEBAR_MIN_WIDTH = 180
+const SIDEBAR_MAX_WIDTH = 400
 
 const hasHorizontalMenu = computed(() => ['horizontal', 'mixed-two-column', 'mixed-sidebar'].includes(layoutMode.value))
 
 const hidenCollapaseButton = computed(() => ['horizontal'].includes(layoutMode.value) || appStore.isMobile)
+
+// 仅在有左侧边栏的布局下允许拖动调整宽度
+const sidebarResizable = computed(() => !appStore.isMobile
+  && !appStore.collapsed
+  && !['horizontal', 'full-content'].includes(layoutMode.value))
+
+const isResizingSidebar = ref(false)
+let removeResizeListeners: (() => void) | null = null
+
+function startResizeSidebar(e: PointerEvent) {
+  if (!sidebarResizable.value)
+    return
+
+  const startX = e.clientX
+  const startWidth = sidebarWidth.value
+  isResizingSidebar.value = true
+
+  const onPointerMove = (event: PointerEvent) => {
+    const next = startWidth + event.clientX - startX
+    sidebarWidth.value = Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, next))
+  }
+
+  const stopResize = () => {
+    isResizingSidebar.value = false
+    document.body.style.removeProperty('cursor')
+    document.body.style.removeProperty('user-select')
+    window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerup', stopResize)
+    window.removeEventListener('pointercancel', stopResize)
+    removeResizeListeners = null
+  }
+
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+  window.addEventListener('pointermove', onPointerMove)
+  window.addEventListener('pointerup', stopResize)
+  window.addEventListener('pointercancel', stopResize)
+  removeResizeListeners = stopResize
+}
+
+onBeforeUnmount(() => removeResizeListeners?.())
 </script>
 
 <template>
   <SettingDrawer />
   <ProLayout
     v-model:collapsed="appStore.collapsed"
+    :class="{ 'is-sidebar-resizing': isResizingSidebar }"
     :mode="layoutMode"
     :is-mobile="appStore.isMobile"
     :show-logo="appStore.showLogo && !appStore.isMobile"
@@ -120,6 +164,11 @@ const hidenCollapaseButton = computed(() => ['horizontal'].includes(layoutMode.v
 
     <template #sidebar>
       <n-menu v-bind="layout.verticalMenuProps" :collapsed-width="sidebarCollapsedWidth" />
+      <div
+        v-if="sidebarResizable"
+        class="sidebar-resizer"
+        @pointerdown.prevent="startResizeSidebar"
+      />
     </template>
 
     <template #sidebar-extra>
@@ -147,3 +196,41 @@ const hidenCollapaseButton = computed(() => ['horizontal'].includes(layoutMode.v
     </MobileDrawer>
   </ProLayout>
 </template>
+
+<style scoped>
+:deep(.n-pro-layout__aside) {
+  position: relative;
+}
+
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  z-index: 10;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sidebar-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  background: transparent;
+  transition: background-color 0.2s;
+}
+
+.sidebar-resizer:hover::after,
+.is-sidebar-resizing .sidebar-resizer::after {
+  background: var(--primary-color);
+}
+
+.is-sidebar-resizing :deep(.n-pro-layout__aside),
+.is-sidebar-resizing :deep(.n-pro-layout__sidebar-extra) {
+  transition: none !important;
+}
+</style>

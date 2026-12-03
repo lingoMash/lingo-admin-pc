@@ -83,11 +83,34 @@ export function setupRouterGuard(router: Router) {
       return
     }
 
+    // 首次登录 / 管理员重置密码后：只允许停留在独立改密页
+    const mustChangePassword = Boolean(authStore.userInfo?.mustChangePassword)
+    if (isLogin && mustChangePassword && to.name !== 'force-password') {
+      next({ name: 'force-password', replace: true })
+      return
+    }
+    if (to.name === 'force-password') {
+      if (!isLogin) {
+        next({ path: LOGIN_PATH, replace: true })
+        return
+      }
+      if (authStore.userInfo && !mustChangePassword) {
+        next({ path: HOME_PATH, replace: true })
+        return
+      }
+      next()
+      return
+    }
+
     // 判断路由有无进行初始化
     if (!routeStore.isInitAuthRoute && to.name !== 'login') {
       try {
         // 刷新本地用户信息与工具授权，避免授权变更后按钮仍按旧缓存渲染
         await authStore.refreshProfile()
+        if (authStore.userInfo?.mustChangePassword) {
+          next({ name: 'force-password', replace: true })
+          return
+        }
         await routeStore.initAuthRoute()
         // 动态路由加载完回到根路由
         if (to.name === 'not-found') {

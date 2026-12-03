@@ -1,4 +1,4 @@
-# PC 管理端 CI：依赖安装、lint（eslint + vue-tsc）与生产构建。
+# PC 管理端 CI：依赖安装、lint（eslint + vue-tsc）、单元测试与生产构建。
 name: pc-ci
 
 on:
@@ -24,5 +24,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm lint
+
+      - run: pnpm test
 
       - run: pnpm build

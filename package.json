@@ -45,6 +45,9 @@
     "lint": "eslint . && vue-tsc --noEmit",
     "lint:fix": "eslint . --fix",
     "lint:check": "npx @eslint/config-inspector",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "gen:api": "openapi-typescript ../backend/openapi.json -o src/typings/openapi.d.ts",
     "sizecheck": "npx vite-bundle-visualizer"
   },
   "dependencies": {
@@ -77,6 +80,7 @@
     "eslint": "^9.29.0",
     "lint-staged": "^16.1.2",
     "naive-ui": "^2.42.0",
+    "openapi-typescript": "^7.13.0",
     "sass": "^1.89.2",
     "simple-git-hooks": "^2.13.1",
     "typescript": "^5.8.3",
@@ -88,6 +92,7 @@
     "vite-bundle-visualizer": "^1.2.1",
     "vite-plugin-compression": "^0.5.1",
     "vite-plugin-vue-devtools": "8.0.0",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.0.5"
   },
   "simple-git-hooks": {

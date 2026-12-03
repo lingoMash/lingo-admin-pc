@@ -14,6 +14,8 @@ namespace Api {
       refreshToken: string
       /** 当前用户可调用的工具清单（仅来自角色授权） */
       tools?: string[]
+      /** 是否必须先修改初始密码（首次登录 / 管理员重置后） */
+      mustChangePassword?: boolean
     }
 
     /** 滑块挑战 */

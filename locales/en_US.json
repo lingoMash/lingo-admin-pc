@@ -279,6 +279,11 @@
     "passwordUpdated": "Password changed; please sign in again",
     "submit": "Save changes"
   },
+  "forcePassword": {
+    "title": "Change initial password",
+    "desc": "To protect your account, you must change the initial password after first sign-in or a password reset.",
+    "logout": "Sign out"
+  },
   "home": {
     "greetingMorning": "Good morning",
     "greetingAfternoon": "Good afternoon",
@@ -943,6 +948,7 @@
       "captcha_invalid": "Verification invalid, please refresh",
       "captcha_required": "Please complete verification first",
       "login_failed": "Incorrect username or password",
+      "password_change_required": "You must change the initial password before continuing",
       "rate_limited": "Too many requests, please try again later",
       "refresh_invalid": "Refresh token expired",
       "token_expired": "Access token expired",

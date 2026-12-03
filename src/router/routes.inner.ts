@@ -28,6 +28,16 @@ export const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/force-password',
+    name: 'force-password',
+    component: () => import('@/views/build-in/force-password/index.vue'),
+    meta: {
+      title: '修改初始密码',
+      requiresAuth: true,
+      withoutTab: true,
+    },
+  },
+  {
     path: '/public',
     name: 'publicAccess',
     component: () => import('@/views/build-in/public-access/index.vue'),

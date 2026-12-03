@@ -131,6 +131,12 @@ export const useAuthStore = defineStore('auth-store', {
       this.token = data.accessToken
       this.userInfo = data
 
+      // 首次登录 / 管理员重置密码后：不加载动态路由，直接进入独立改密页
+      if (data.mustChangePassword) {
+        router.push({ name: 'force-password', replace: true })
+        return
+      }
+
       // 添加路由和菜单
       const routeStore = useRouteStore()
       await routeStore.initAuthRoute()

@@ -4,6 +4,8 @@ import antfu from '@antfu/eslint-config'
 // https://github.com/antfu/eslint-config
 export default antfu(
   {
+    // 由 openapi-typescript 生成，不参与手写风格检查
+    ignores: ['src/typings/openapi.d.ts'],
     typescript: {
       overrides: {
         'perfectionist/sort-exports': 'off',

@@ -14,6 +14,11 @@ const props = withDefaults(defineProps<{
   labelWidth: 100,
 })
 
+const emit = defineEmits<{
+  /** 改密成功且令牌已失效；调用方负责跳转登录页 */
+  success: []
+}>()
+
 const authStore = useAuthStore()
 const submitting = ref(false)
 const formRef = ref()
@@ -70,6 +75,7 @@ async function submit() {
     if (res.isSuccess) {
       window.$message.success($t('userCenter.passwordUpdated'))
       await authStore.logout(false)
+      emit('success')
     }
   }
   finally {

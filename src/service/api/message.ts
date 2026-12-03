@@ -63,6 +63,10 @@ export interface UserMessage {
   title: string
   /** 正文 */
   content: string
+  /** 发送人 id；系统触发时为空 */
+  senderId?: string | null
+  /** 发送人展示名；系统触发或发送人已删除时为空 */
+  senderName?: string | null
   /** 是否已读 */
   isRead: boolean
   /** 创建时间（毫秒时间戳） */

@@ -37,6 +37,7 @@ const MassageData = computed<Entity.Message[]>(() => messages.value.map((message
     type,
     title: message.title || titleByType.value[type],
     icon: iconByType[type],
+    tagTitle: message.senderName ?? undefined,
     tagType: message.level,
     description: message.content,
     isRead: message.isRead,

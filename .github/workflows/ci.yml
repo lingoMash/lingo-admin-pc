@@ -1,0 +1,28 @@
+# PC 管理端 CI：依赖安装、lint（eslint + vue-tsc）与生产构建。
+name: pc-ci
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      - run: pnpm build

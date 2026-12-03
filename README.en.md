@@ -1,6 +1,6 @@
 # lingo-admin-pc
 
-**The PC admin frontend for lingo-admin.** Built with Vue 3, Vite, and Naive UI. Menus and routes are delivered by the backend, and the UI renders according to role grants; RBAC, tool grants, and knowledge-space boundaries are shared with the backend.
+**The PC admin frontend for lingo-admin.** Built with Vue 3, Vite, and Naive UI. One role authorization tree unifies data permissions, tool grants, and agent permissions: menus, buttons, row-level data scopes, tool whitelists, and role-based agents are configured once and enforced by the same backend authorization chain.
 
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Status](https://img.shields.io/badge/status-pre--release-orange)](ROADMAP.md)

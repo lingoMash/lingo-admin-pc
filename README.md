@@ -1,6 +1,6 @@
 # lingo-admin-pc
 
-**lingo-admin 的 PC 管理端。** 基于 Vue 3 / Vite / Naive UI，菜单与路由由后端动态下发，界面按角色授权渲染；与后端共用同一套 RBAC、工具授权与知识空间边界。
+**lingo-admin 的 PC 管理端。** 基于 Vue 3 / Vite / Naive UI，把数据权限、工具授权与 Agent 权限收敛到同一棵角色授权树：菜单、按钮、行级数据范围、工具白名单与岗位 Agent 一次配置，前后端共用同一条授权链。
 
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Status](https://img.shields.io/badge/status-pre--release-orange)](ROADMAP.md)

@@ -10,6 +10,12 @@ Public repositories: [backend](https://gitee.com/lingo_mash/lingo-admin-backend)
 
 [English](README.md) | [中文](README.zh.md)
 
+## What this repository is
+
+- The PC admin for lingo-admin, not a generic admin template. Menus, routes, buttons, and row-level data scopes are driven by backend grants.
+- Works with `lingo-admin-backend`, which provides RBAC, the tool gateway, knowledge base, and LLM runtime; this repository only owns the UI and request layer.
+- Includes lingo-admin-specific pages: role authorization tree, knowledge-base management, Agents chat panel, forced first-login password change, and SM2 payload encryption.
+
 ## Quick start
 
 Requires Node 20+ and pnpm 10+:

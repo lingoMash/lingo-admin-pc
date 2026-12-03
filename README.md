@@ -1,121 +1,73 @@
-<div align="center">
-<img src="https://s2.loli.net/2023/10/27/WzQ4JLNV5epKh6X.png" style="width:150px"/>
-    <h1>Nova Admin</h1>
-</div>
+# lingo-admin-pc
 
-<div align="center">
-    <img src="https://img.shields.io/github/license/chansee97/nova-admin"/>
-    <img src="https://badgen.net/github/stars/chansee97/nova-admin?icon=github"/>
-    <img src="https://gitee.com/chansee97/nova-admin/badge/star.svg"/>
-    <img src="https://img.shields.io/github/forks/chansee97/nova-admin"/>
-</div>
+**lingo-admin 的 PC 管理端。** 基于 Vue 3 / Vite / Naive UI，菜单与路由由后端动态下发，界面按角色授权渲染；与后端共用同一套 RBAC、工具授权与知识空间边界。
 
-<div align='center'>
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Status](https://img.shields.io/badge/status-pre--release-orange)](ROADMAP.md)
+[![Vue](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org/)
 
-  English |  [中文](./README.zh-CN.md)
-</div>
+公开代码仓：[后端](https://gitee.com/lingo_mash/lingo-admin-backend) · 本仓（PC） · [移动端](https://gitee.com/lingo_mash/lingo-admin-app)。产品主仓为私有仓，不对外发布。
 
-## Introduction
+## 快速开始
 
-[Nova-admin](https://github.com/chansee97/nova-admin) is a clean and concise back-end management template based on Vue3, Vite5, Typescript, and Naive UI. It implements complete functionality in a simple way, while also considering code standards, readability, and avoiding excessive encapsulation to facilitate secondary development.
-
-- [Nova-Admin preview](https://nova-admin.pages.dev/)
-- [Nova-Admin docs](https://nova-admin-docs.pages.dev/)
-
-## Features
-
-- Developed based on the latest technology stack including Vue3, Vite6, TypeScript, NaiveUI, Unocss, etc.
-- Based on [alova](https://alova.js.org/) encapsulation and configuration, providing unified response handling and multi-scenario capabilities.
-- Comprehensive front-end and back-end permission management solution.
-- Supports local static routes and dynamically generated routes from the back end, with easy route configuration.
-- Secondary encapsulation of commonly used components to meet basic work requirements.
-- Dark theme adaptation, maintaining the Naive style for interface aesthetics.
-- Only performs eslint validation during submission without excessive restrictions for simpler development.
-- Flexible and configurable interface layout based on [pro-naive-ui](https://github.com/Zheng-Changfu/pro-naive-ui)
-- Multilanguage (i18n) support.
-
-## Project preview
-
-![preview-1.png](https://s2.loli.net/2024/03/31/UZoajnEekMX9cLi.png)
-![preview-2.jpg](https://s2.loli.net/2024/03/31/8VwMSyXWtO6avKg.jpg)
-![preview-5.png](https://s2.loli.net/2024/03/31/TCtE2ZBU7MJ6HrY.png)
-![preview-6.png](https://s2.loli.net/2024/03/31/YM1OrxZCimzLcd6.png)
-![preview-4.png](https://s2.loli.net/2024/03/31/hgYHKjACqs7rcPV.png)
-![preview-3.png](https://s2.loli.net/2024/03/31/TuYajAH9LWsMPf5.png)
-
-## Repo
-
-- [Gitee](https://gitee.com/chansee97/nova-admin)
-- [Github](https://github.com/chansee97/nova-admin)
-
-## Interface document
-
-This project uses ApiFox for interface mock, check the online documentation for more interface details
-[online aipfox docs](https://nova-admin.apifox.cn)
-
-## Install and use
-
-The local development environment is recommended to use pnpm 10.x, Node.js version 21.x.
-
-It is recommended to directly download the compressed package from [Releases](https://github.com/chansee97/nova-admin/releases)
+需要 Node 20+ 与 pnpm 10+：
 
 ```bash
-# install dependencies
-pnpm i
-
-# Run
+pnpm install
 pnpm dev
-
-# Build product
-pnpm build
-
 ```
 
-You can deploy **nova-admin** in a production environment using docker-compose.
+打开 <http://localhost:9980>。默认后端地址为 `http://127.0.0.1:8080/api/v1`，在 [`service.config.ts`](service.config.ts) 中修改。
+
+后端启动步骤见 [lingo-admin-backend](https://gitee.com/lingo_mash/lingo-admin-backend)：初始化 PostgreSQL、导入 `sql/lingomesh_init.sql`、执行 `lingo-admin-migrate`，再启动后端。首次登录 `admin / admin123` 会强制改密。
+
+## 与后端配对
+
+- **报文加密**：后端 `[crypto].enabled=true` 时，`pc/.env` 需要 `VITE_CRYPTO_ENABLED=Y` 与 `VITE_CRYPTO_PUBLIC_KEY`，公钥必须与后端 `SM2_PRIVATE_KEY` 配对。密钥对由后端 `cargo run --bin sm2-keygen` 生成。
+- **开发**：`vite --mode dev` 直接请求 `http://127.0.0.1:8080/api/v1`；如需代理，可在 `.env.dev` 设置 `VITE_HTTP_PROXY=Y`。
+- **生产**：构建产物请求相对路径 `/api/v1`，需要由 Nginx 或其他反向代理转发到后端；分域部署时后端 `[cors].allowed_origins` 必须包含管理端地址。
+- **WebSocket**：与 REST 同源，反向代理需透传 `Upgrade` / `Connection`，并放宽读超时。
+
+## 构建与部署
+
 ```bash
-# Build product
+pnpm build          # 产物在 dist/
+pnpm lint           # eslint + vue-tsc
+pnpm test           # vitest
+```
+
+仓库自带 `nginx.conf` 与 `docker-compose.product.yml`，可按实际域名、TLS 与后端地址调整后使用：
+
+```bash
 docker compose -f docker-compose.product.yml up --build -d
 ```
-> The nginx.conf provided is for reference only. You can adjust it according to your own needs.
 
-## Related projects
+## 当前状态
 
-- [Nova-admin-nest](https://github.com/chansee97/nova-admin-nest) (under development) Nova-Admin supporting background project based on TS, NestJs, typeorm
+- 已实现：后端动态菜单与路由、角色授权树、按钮级权限、知识库管理页、Agents 对话浮窗、中英双语、主题切换、SM2 报文加密。
+- 未实现：移动端业务页面（见 [lingo-admin-app](https://gitee.com/lingo_mash/lingo-admin-app)）、SSO 登录页。
+- 本仓不包含后端与数据库；只负责管理端界面与请求封装。
 
-## Learn to communicate
+## 参与贡献
 
-Nova-Admin is a completely open-source and free project. It is still being optimized and iterated. It is designed to help developers more conveniently develop medium and large management systems. If you have any questions, please ask questions in the QQ exchange group.
+- [CONTRIBUTING.md](CONTRIBUTING.md)：开发环境、提交规范与门禁。
+- [SECURITY.md](SECURITY.md)：私密报告安全漏洞。
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)：社区行为准则。
+- [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
 
-| Q-Group | wechat-Group |
-| :--: |:--: |
-| <img src="https://cdn.jsdelivr.net/gh/chansee97/static/nova-admin/q-group.png" width=170> |<img src="https://cdn.jsdelivr.net/gh/chansee97/static/wechat.png" width=170>|
+## 上游与许可
 
-> Please indicate the purpose of adding WeChat.
+本项目派生自 [nova-admin](https://github.com/chansee97/nova-admin)（MIT License，Copyright 2022 Rock chen），保留原始许可与声明，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。本仓的修改与新增同样以 MIT License 提供。
 
-## Contribution
+## English
 
-If you find any issues or have suggestions for improvement, please create an [issue](nova-admin/issues/new) or submit a PR. We welcome your contributions!
+**The PC admin frontend for lingo-admin.** Built with Vue 3, Vite, and Naive UI. Menus and routes are delivered by the backend, and the UI renders according to role grants.
 
-## Support
+Requires Node 20+ and pnpm 10+. Start the backend first, then:
 
-If you feel that this project is helpful for your work or study, please help me order a ✨ Star, which will be a great encouragement and support for me, or you can buy me a cup of coffee below
+```bash
+pnpm install
+pnpm dev   # http://localhost:9980
+```
 
-| wechat | alipay |
-| :--: |:--: |
-| <img src="https://cdn.jsdelivr.net/gh/chansee97/static/sponsor-wechat.png" width=170> | <img src="https://cdn.jsdelivr.net/gh/chansee97/static/sponsor-alipay.png" width=170>|
-
-## Contributors
-
-Thanks for all their contributions!
-
-<a href="https://github.com/chansee97/nova-admin/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=chansee97/nova-admin" alt="contributors" />
-</a>
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=chansee97/nova-admin&type=Date)](https://star-history.com/#chansee97/nova-admin&Date)
-
-## License
-
-[MIT](LICENSE)
+The default backend is `http://127.0.0.1:8080/api/v1`; change it in [`service.config.ts`](service.config.ts). For production, build with `pnpm build` and proxy `/api/v1` to the backend. This repository is derived from nova-admin under the MIT License; see [NOTICE](NOTICE).

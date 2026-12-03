@@ -25,7 +25,7 @@ pnpm dev
 
 ## 与后端配对
 
-- **报文加密**：后端 `[crypto].enabled=true` 时，`pc/.env` 需要 `VITE_CRYPTO_ENABLED=Y` 与 `VITE_CRYPTO_PUBLIC_KEY`，公钥必须与后端 `SM2_PRIVATE_KEY` 配对。密钥对由后端 `cargo run --bin sm2-keygen` 生成。
+- **报文加密**：后端 `[crypto].enabled=true` 时，本仓根目录的 `.env` 需要 `VITE_CRYPTO_ENABLED=Y` 与 `VITE_CRYPTO_PUBLIC_KEY`，公钥必须与后端 `SM2_PRIVATE_KEY` 配对。密钥对由后端 `cargo run --bin sm2-keygen` 生成。
 - **开发**：`vite --mode dev` 直接请求 `http://127.0.0.1:8080/api/v1`；如需代理，可在 `.env.dev` 设置 `VITE_HTTP_PROXY=Y`。
 - **生产**：构建产物请求相对路径 `/api/v1`，需要由 Nginx 或其他反向代理转发到后端；分域部署时后端 `[cors].allowed_origins` 必须包含管理端地址。
 - **WebSocket**：与 REST 同源，反向代理需透传 `Upgrade` / `Connection`，并放宽读超时。

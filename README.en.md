@@ -25,7 +25,7 @@ For backend setup, see [lingo-admin-backend](https://gitee.com/lingo_mash/lingo-
 
 ## Pairing with the backend
 
-- **Payload encryption**: when the backend sets `[crypto].enabled=true`, `pc/.env` needs `VITE_CRYPTO_ENABLED=Y` and `VITE_CRYPTO_PUBLIC_KEY`. The public key must match the backend `SM2_PRIVATE_KEY`; generate the pair with `cargo run --bin sm2-keygen` in the backend.
+- **Payload encryption**: when the backend sets `[crypto].enabled=true`, `.env` in this repository needs `VITE_CRYPTO_ENABLED=Y` and `VITE_CRYPTO_PUBLIC_KEY`. The public key must match the backend `SM2_PRIVATE_KEY`; generate the pair with `cargo run --bin sm2-keygen` in the backend.
 - **Development**: `vite --mode dev` calls `http://127.0.0.1:8080/api/v1` directly. To use a proxy, set `VITE_HTTP_PROXY=Y` in `.env.dev`.
 - **Production**: the build calls the relative path `/api/v1`, which must be proxied to the backend by Nginx or another reverse proxy. When the frontend and backend are on different origins, the backend `[cors].allowed_origins` must include the admin origin.
 - **WebSocket**: it shares the REST origin; the reverse proxy must forward `Upgrade` and `Connection` and use a generous read timeout.

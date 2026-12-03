@@ -6,7 +6,7 @@
 [![Status](https://img.shields.io/badge/status-pre--release-orange)](ROADMAP.md)
 [![Vue](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org/)
 
-Public repositories: [backend](https://gitee.com/lingo_mash/lingo-admin-backend) · this repository (PC) · [mobile](https://gitee.com/lingo_mash/lingo-admin-app).
+Public repositories: [backend](https://github.com/LingoMash/lingo-admin-backend) · this repository (PC) · [mobile](https://github.com/LingoMash/lingo-admin-app).
 
 [English](README.md) | [中文](README.zh.md)
 
@@ -27,7 +27,7 @@ pnpm dev
 
 Open <http://localhost:9980>. The default backend is `http://127.0.0.1:8080/api/v1`; change it in [`service.config.ts`](service.config.ts).
 
-For backend setup, see [lingo-admin-backend](https://gitee.com/lingo_mash/lingo-admin-backend): initialize PostgreSQL, import `sql/lingomesh_init.sql`, run `lingo-admin-migrate`, then start the backend. The first login with `admin / admin123` is forced to change the password.
+For backend setup, see [lingo-admin-backend](https://github.com/LingoMash/lingo-admin-backend): initialize PostgreSQL, import `sql/lingomesh_init.sql`, run `lingo-admin-migrate`, then start the backend. The first login with `admin / admin123` is forced to change the password.
 
 ## Pairing with the backend
 
@@ -53,7 +53,7 @@ docker compose -f docker-compose.product.yml up --build -d
 ## Status
 
 - Implemented: backend-driven menus and routes, role authorization tree, button-level permissions, knowledge-base management page, Agents chat panel, Chinese/English UI, theme switching, SM2 payload encryption.
-- Not yet: mobile business pages (see [lingo-admin-app](https://gitee.com/lingo_mash/lingo-admin-app)), SSO login page.
+- Not yet: mobile business pages (see [lingo-admin-app](https://github.com/LingoMash/lingo-admin-app)), SSO login page.
 - This repository does not contain the backend or database; it only provides the admin UI and request layer.
 
 ## Upstream and license

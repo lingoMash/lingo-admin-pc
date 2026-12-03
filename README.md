@@ -6,7 +6,7 @@
 [![Status](https://img.shields.io/badge/status-pre--release-orange)](ROADMAP.md)
 [![Vue](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org/)
 
-公开代码仓：[后端](https://gitee.com/lingo_mash/lingo-admin-backend) · 本仓（PC） · [移动端](https://gitee.com/lingo_mash/lingo-admin-app)。产品主仓为私有仓，不对外发布。
+公开代码仓：[后端](https://gitee.com/lingo_mash/lingo-admin-backend) · 本仓（PC） · [移动端](https://gitee.com/lingo_mash/lingo-admin-app)。
 
 ## 快速开始
 

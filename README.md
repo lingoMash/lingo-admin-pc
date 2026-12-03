@@ -8,6 +8,8 @@
 
 公开代码仓：[后端](https://gitee.com/lingo_mash/lingo-admin-backend) · 本仓（PC） · [移动端](https://gitee.com/lingo_mash/lingo-admin-app)。
 
+[English](README.en.md) | [中文](README.md)
+
 ## 快速开始
 
 需要 Node 20+ 与 pnpm 10+：
@@ -48,26 +50,6 @@ docker compose -f docker-compose.product.yml up --build -d
 - 未实现：移动端业务页面（见 [lingo-admin-app](https://gitee.com/lingo_mash/lingo-admin-app)）、SSO 登录页。
 - 本仓不包含后端与数据库；只负责管理端界面与请求封装。
 
-## 参与贡献
-
-- [CONTRIBUTING.md](CONTRIBUTING.md)：开发环境、提交规范与门禁。
-- [SECURITY.md](SECURITY.md)：私密报告安全漏洞。
-- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)：社区行为准则。
-- [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
-
 ## 上游与许可
 
 本项目派生自 [nova-admin](https://github.com/chansee97/nova-admin)（MIT License，Copyright 2022 Rock chen），保留原始许可与声明，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。本仓的修改与新增同样以 MIT License 提供。
-
-## English
-
-**The PC admin frontend for lingo-admin.** Built with Vue 3, Vite, and Naive UI. Menus and routes are delivered by the backend, and the UI renders according to role grants.
-
-Requires Node 20+ and pnpm 10+. Start the backend first, then:
-
-```bash
-pnpm install
-pnpm dev   # http://localhost:9980
-```
-
-The default backend is `http://127.0.0.1:8080/api/v1`; change it in [`service.config.ts`](service.config.ts). For production, build with `pnpm build` and proxy `/api/v1` to the backend. This repository is derived from nova-admin under the MIT License; see [NOTICE](NOTICE).

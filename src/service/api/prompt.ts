@@ -8,6 +8,8 @@ export interface PromptCreatePayload {
   systemContent: string
   userContent: string
   customVariables: Record<string, string>
+  outputSchema?: Record<string, any> | null
+  toolMode?: 'auto' | 'none'
   status?: 0 | 1
 }
 
@@ -18,6 +20,9 @@ export interface PromptUpdatePayload {
   systemContent: string
   userContent: string
   customVariables: Record<string, string>
+  /** 缺失保留原值；显式 null 清空 */
+  outputSchema?: Record<string, any> | null
+  toolMode?: 'auto' | 'none'
   status?: 0 | 1
   versionNo: number
 }
@@ -28,6 +33,17 @@ export interface PromptPreviewPayload {
   systemContent: string
   userContent: string
   customVariables: Record<string, string>
+  outputSchema?: Record<string, any> | null
+  toolMode?: 'auto' | 'none'
+}
+
+/** 灰度入参：目标版本、可选对照版本与比例 */
+export interface PromptReleasePayload {
+  versionNo: number
+  /** 缺省由后端取小于目标版本的最近版本 */
+  baselineVersionNo?: number
+  /** 1–99 */
+  percent: number
 }
 
 /** 提示词列表筛选 */
@@ -73,6 +89,26 @@ export function fetchPromptVersions(id: string) {
 /** 回滚到指定版本 */
 export function rollbackPrompt(id: string, versionNo: number) {
   return request.Post<Service.ResponseResult<Entity.Prompt>>(`/system/prompts/${id}/rollback`, { versionNo })
+}
+
+/** 开启 / 调整灰度 */
+export function startPromptRelease(id: string, data: PromptReleasePayload) {
+  return request.Put<Service.ResponseResult<Entity.Prompt>>(`/system/prompts/${id}/release`, data)
+}
+
+/** 停止灰度（流量回到当前版本） */
+export function stopPromptRelease(id: string) {
+  return request.Delete<Service.ResponseResult<Entity.Prompt>>(`/system/prompts/${id}/release`)
+}
+
+/** 灰度转正（目标版本复制为新版本） */
+export function promotePromptRelease(id: string) {
+  return request.Post<Service.ResponseResult<Entity.Prompt>>(`/system/prompts/${id}/release/promote`)
+}
+
+/** 一键回滚（对照版本复制为新版本） */
+export function rollbackPromptRelease(id: string) {
+  return request.Post<Service.ResponseResult<Entity.Prompt>>(`/system/prompts/${id}/release/rollback`)
 }
 
 /** 内置变量元数据 */

@@ -111,6 +111,12 @@ function actionLabel(action: string) {
                   <n-descriptions-item :label="$t('system.prompt.customVariables')">
                     {{ Object.keys(version.snapshot.customVariables || {}).join(', ') || '-' }}
                   </n-descriptions-item>
+                  <n-descriptions-item :label="$t('system.prompt.toolMode')">
+                    {{ (version.snapshot.toolMode ?? 'auto') === 'none' ? $t('system.prompt.toolModeNone') : $t('system.prompt.toolModeAuto') }}
+                  </n-descriptions-item>
+                  <n-descriptions-item :label="$t('system.prompt.outputSchema')">
+                    {{ version.snapshot.outputSchema ? $t('system.prompt.contractEnabled') : $t('system.prompt.contractDisabled') }}
+                  </n-descriptions-item>
                 </n-descriptions>
               </n-collapse-item>
             </n-collapse>

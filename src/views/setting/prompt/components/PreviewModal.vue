@@ -49,7 +49,19 @@ function closeModal() {
           <n-tag type="info" size="small">
             {{ $t('system.prompt.previewTokens', { system: result.systemTokens, user: result.userTokens }) }}
           </n-tag>
+          <n-tag :type="result.toolMode === 'none' ? 'warning' : 'default'" size="small">
+            {{ result.toolMode === 'none' ? $t('system.prompt.toolModeNone') : $t('system.prompt.toolModeAuto') }}
+          </n-tag>
+          <n-tag :type="result.outputSchema ? 'success' : 'default'" size="small">
+            {{ result.outputSchema ? $t('system.prompt.contractEnabled') : $t('system.prompt.contractDisabled') }}
+          </n-tag>
         </n-flex>
+        <template v-if="result.outputSchema">
+          <n-divider title-placement="left">
+            {{ $t('system.prompt.outputSchema') }}
+          </n-divider>
+          <pre class="prompt-preview">{{ JSON.stringify(result.outputSchema, null, 2) }}</pre>
+        </template>
         <n-divider title-placement="left">
           {{ $t('system.prompt.previewSystem') }}
         </n-divider>

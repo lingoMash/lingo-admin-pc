@@ -231,6 +231,7 @@ function parseConversation(value: unknown): Ws.ChatConversation | null {
   return {
     id: data.id,
     title: data.title,
+    titlePending: data.titlePending === true,
     lastMessageAt: typeof data.lastMessageAt === 'number' ? data.lastMessageAt : 0,
   }
 }

@@ -51,6 +51,63 @@ export interface MessagePushResult {
   onlineConnections: number
 }
 
+/** 站内信：接收人固定为当前登录用户 */
+export interface UserMessage {
+  /** 消息 id（雪花 id，字符串传输） */
+  id: string
+  /** 分组：0 通知 / 1 消息 / 2 待办 */
+  type: MessageNoticeType
+  /** 级别：决定标签颜色 */
+  level: MessageLevel
+  /** 标题 */
+  title: string
+  /** 正文 */
+  content: string
+  /** 是否已读 */
+  isRead: boolean
+  /** 创建时间（毫秒时间戳） */
+  createdAt: number
+}
+
+/** 我的消息分页结果 */
+export interface MessagePage {
+  total: number
+  list: UserMessage[]
+}
+
+/** 我的未读数：总数与三个分组分别统计 */
+export interface MessageUnread {
+  total: number
+  notices: number
+  messages: number
+  todos: number
+}
+
+/** 我的消息分页 */
+export function fetchMyMessages(params?: {
+  page?: number
+  pageSize?: number
+  category?: MessageNoticeType
+  unreadOnly?: boolean
+}) {
+  return request.Get<Service.ResponseResult<MessagePage>>('/system/messages', { params })
+}
+
+/** 我的未读数 */
+export function fetchMessageUnread() {
+  return request.Get<Service.ResponseResult<MessageUnread>>('/system/messages/unread')
+}
+
+/** 标记单条消息已读 */
+export function markMessageRead(id: string) {
+  return request.Put<Service.ResponseResult<{ id: string }>>(`/system/messages/${id}/read`)
+}
+
+/** 标记我的全部消息已读 */
+export function markAllMessagesRead() {
+  return request.Put<Service.ResponseResult<{ updated: number }>>('/system/messages/read-all')
+}
+
 /** 查询可选推送用户（按调用者数据范围收窄，仅启用账号） */
 export function fetchMessageTargets(params?: {
   page?: number

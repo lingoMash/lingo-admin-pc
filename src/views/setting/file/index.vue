@@ -1,7 +1,7 @@
 <script setup lang="tsx">
 import type { DataTableColumns } from 'naive-ui'
 import CopyText from '@/components/custom/CopyText.vue'
-import { useBoolean, usePermission } from '@/hooks'
+import { usePagedList, usePermission } from '@/hooks'
 import { deleteFile, fetchFiles, fetchStorages, fetchStorageSettings } from '@/service'
 import { formatDateTime } from '@/utils'
 import { $t } from '@/utils/i18n'
@@ -9,18 +9,30 @@ import { NButton, NFlex, NPopconfirm, NSelect, NSpace, NTag } from 'naive-ui'
 import StoragePanel from './components/StoragePanel.vue'
 
 const { hasTool } = usePermission()
-const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 
-const files = ref<Entity.FileItem[]>([])
-const storages = ref<Entity.StorageConnection[]>([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
 const keyword = ref('')
 const filterStorageId = ref<string | null>(null)
 const uploadStorageId = ref<string | null>(null)
 const maxUploadMb = ref<number | null>(null)
 const activeTab = ref('files')
+const storages = ref<Entity.StorageConnection[]>([])
+
+const {
+  loading,
+  page,
+  pageSize,
+  total,
+  list: files,
+  reload: getFiles,
+  search: searchFiles,
+  changePage,
+} = usePagedList<Entity.FileItem, { keyword?: string, storageId?: string }>({
+  fetcher: query => fetchFiles(query),
+  filters: () => ({
+    keyword: keyword.value.trim() || undefined,
+    storageId: filterStorageId.value ?? undefined,
+  }),
+})
 
 const storageOptions = computed(() => storages.value.map(storage => ({
   label: storage.name,
@@ -32,7 +44,6 @@ const sizeFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 
 onMounted(() => {
   getStorages()
   getStorageSettings()
-  getFiles()
 })
 
 async function getStorages() {
@@ -47,49 +58,21 @@ async function getStorageSettings() {
     maxUploadMb.value = res.data.maxUploadMb
 }
 
-async function getFiles() {
-  startLoading()
-  try {
-    const res = await fetchFiles({
-      page: page.value,
-      pageSize: pageSize.value,
-      keyword: keyword.value.trim() || undefined,
-      storageId: filterStorageId.value ?? undefined,
-    })
-    if (res.isSuccess) {
-      files.value = res.data.list ?? []
-      total.value = res.data.total ?? 0
-    }
-  }
-  finally {
-    endLoading()
-  }
-}
-
 function handleSearch() {
-  page.value = 1
-  getFiles()
+  searchFiles()
 }
 
 function handleReset() {
   keyword.value = ''
   filterStorageId.value = null
-  page.value = 1
-  getFiles()
-}
-
-function changePage(nextPage: number, size: number) {
-  page.value = nextPage
-  pageSize.value = size
-  getFiles()
+  searchFiles()
 }
 
 function handleUploadFinished(files: Entity.FileItem[]) {
   if (!files.length)
     return
   window.$message.success($t('system.file.uploadedCount', { count: files.length }))
-  page.value = 1
-  getFiles()
+  searchFiles()
 }
 
 function handleDownload(row: Entity.FileItem) {
@@ -292,7 +275,7 @@ const columns = computed<DataTableColumns<Entity.FileItem>>(() => [
               size="small"
               :scroll-x="1500"
             />
-            <Pagination :count="total" @change="changePage" />
+            <Pagination :count="total" :page="page" :page-size="pageSize" @change="changePage" />
           </NSpace>
         </n-card>
       </NSpace>

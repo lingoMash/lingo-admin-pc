@@ -18,6 +18,16 @@ namespace Entity {
     userSummary: string
     /** 自定义变量数量 */
     customVariableCount: number
+    /** 绑定岗位；为空表示全局提示词 */
+    postId: string | null
+    /** 是否配置了输出 JSON Schema */
+    hasOutputSchema: boolean
+    /** 工具暴露策略 */
+    toolMode: 'auto' | 'none'
+    /** 灰度目标版本号；为空表示没有灰度 */
+    releaseVersionNo: number | null
+    /** 灰度比例（1–99） */
+    releasePercent: number
     /** 1 启用 / 0 停用 */
     status: 0 | 1
     /** 是否默认提示词 */
@@ -48,6 +58,16 @@ namespace Entity {
     userContent: string
     /** 自定义静态变量 */
     customVariables: Record<string, string>
+    /** 最终回复的 JSON Schema；为空表示不校验 */
+    outputSchema: Record<string, any> | null
+    /** 工具暴露策略 */
+    toolMode: 'auto' | 'none'
+    /** 灰度目标版本号；为空表示没有灰度 */
+    releaseVersionNo: number | null
+    /** 灰度对照版本号 */
+    releaseBaselineVersionNo: number | null
+    /** 灰度比例（1–99） */
+    releasePercent: number
     /** 1 启用 / 0 停用 */
     status: 0 | 1
     /** 是否默认提示词 */
@@ -72,6 +92,10 @@ namespace Entity {
     systemContent: string
     userContent: string
     customVariables: Record<string, string>
+    /** 最终回复的 JSON Schema；旧快照可能缺失 */
+    outputSchema?: Record<string, any> | null
+    /** 工具暴露策略；旧快照按 auto 处理 */
+    toolMode?: 'auto' | 'none'
     status: 0 | 1
     isDefault: boolean
     versionNo: number
@@ -135,6 +159,10 @@ namespace Entity {
     user: string | null
     systemTokens: number
     userTokens: number
+    /** 最终回复的 JSON Schema；为空表示不校验 */
+    outputSchema: Record<string, any> | null
+    /** 工具暴露策略 */
+    toolMode: 'auto' | 'none'
     variables: PromptPreviewVariable[]
   }
 

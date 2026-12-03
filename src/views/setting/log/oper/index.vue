@@ -1,61 +1,37 @@
 <script setup lang="tsx">
 import type { DataTableColumns } from 'naive-ui'
-import { useBoolean } from '@/hooks'
+import { usePagedList } from '@/hooks'
 import { fetchOperLogs } from '@/service'
 import { formatDateTime } from '@/utils/date'
 import { $t } from '@/utils/i18n'
 import { NButton, NFlex, NInput, NPagination, NTag } from 'naive-ui'
 
-const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
-
-const listData = ref<Entity.OperLog[]>([])
-const count = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
 const searchModel = reactive({
   module: '',
   action: '',
 })
 
-onMounted(() => {
-  getLogs()
+const {
+  loading,
+  page,
+  pageSize,
+  total,
+  list: listData,
+  reload: getLogs,
+  search: searchLogs,
+  changePage,
+} = usePagedList<Entity.OperLog, { module?: string, action?: string }>({
+  fetcher: query => fetchOperLogs(query),
+  filters: () => ({
+    module: searchModel.module.trim() || undefined,
+    action: searchModel.action.trim() || undefined,
+  }),
 })
-
-async function getLogs() {
-  startLoading()
-  try {
-    const res = await fetchOperLogs({
-      page: page.value,
-      pageSize: pageSize.value,
-      module: searchModel.module.trim() || undefined,
-      action: searchModel.action.trim() || undefined,
-    })
-    if (res.isSuccess) {
-      listData.value = res.data?.list ?? []
-      count.value = res.data?.total ?? 0
-    }
-  }
-  finally {
-    endLoading()
-  }
-}
-
-function searchLogs() {
-  page.value = 1
-  getLogs()
-}
 
 function resetSearch() {
   searchModel.module = ''
   searchModel.action = ''
-  page.value = 1
-  getLogs()
-}
-
-function changePage(nextPage: number, size: number) {
-  page.value = nextPage
-  pageSize.value = size
-  getLogs()
+  searchLogs()
 }
 
 function paramsText(params: any) {
@@ -167,11 +143,11 @@ const columns: DataTableColumns<Entity.OperLog> = [
       :scroll-x="1300"
     />
 
-    <div v-if="count > 0" class="pager">
+    <div v-if="total > 0" class="pager">
       <NPagination
         :page="page"
         :page-size="pageSize"
-        :item-count="count"
+        :item-count="total"
         :page-sizes="[10, 20, 50]"
         show-size-picker
         @update:page="(value: number) => changePage(value, pageSize)"

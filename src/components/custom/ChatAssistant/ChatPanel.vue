@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { InputInst } from 'naive-ui'
-import type { RealtimeChatMessage, RealtimeCitation } from '@/store'
+import type { RealtimeChatMessage, RealtimeCitation, RealtimeConversation } from '@/store'
 import botAvatar from '@/assets/images/chat-assistant.png'
 import { uploadFile } from '@/service'
 import { useAppStore, useAuthStore, useChatUiStore, useRealtimeStore } from '@/store'
@@ -429,6 +429,11 @@ function openCitation(citation: RealtimeCitation) {
   })
 }
 
+/** 会话标题：后端初始占位标题按界面语言本地化展示 */
+function conversationTitle(conversation: RealtimeConversation) {
+  return conversation.titlePending ? t('chat.conversation.defaultTitle') : conversation.title
+}
+
 /** 删除会话：二次确认后由服务端校验归属并执行，成功回执再移除列表项 */
 function handleDeleteConversation(id: string, title: string) {
   if (busy.value)
@@ -479,7 +484,7 @@ defineExpose({ focusComposer })
 
     <div class="chat-capability-hint" :style="{ borderBottom: `1px solid ${themeVars.borderColor}`, color: themeVars.textColor3 }">
       <icon-park-outline-book-one />
-      <span>可以直接问我知识库里的内容，或上传文件让我加入知识库</span>
+      <span>{{ $t('chat.capabilityHint') }}</span>
     </div>
 
     <div class="chat-body">
@@ -521,11 +526,11 @@ defineExpose({ focusComposer })
             <button
               type="button"
               class="chat-conversation"
-              :title="conversation.title"
+              :title="conversationTitle(conversation)"
               :disabled="busy"
               @click="handleOpenConversation(conversation.id)"
             >
-              {{ conversation.title }}
+              {{ conversationTitle(conversation) }}
             </button>
             <button
               type="button"
@@ -533,7 +538,7 @@ defineExpose({ focusComposer })
               :title="$t('chat.conversation.delete')"
               :style="{ color: themeVars.errorColor }"
               :disabled="busy"
-              @click.stop="handleDeleteConversation(conversation.id, conversation.title)"
+              @click.stop="handleDeleteConversation(conversation.id, conversationTitle(conversation))"
             >
               <icon-park-outline-delete />
             </button>

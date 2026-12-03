@@ -14,6 +14,7 @@ import { NButton, NFlex, NInput, NPopconfirm, NSelect, NSpace, NSwitch, NTag } f
 import EvalDrawer from './components/EvalDrawer.vue'
 import EditorModal from './components/EditorModal.vue'
 import PreviewModal from './components/PreviewModal.vue'
+import ReleaseModal from './components/ReleaseModal.vue'
 import VersionDrawer from './components/VersionDrawer.vue'
 
 const { hasTool } = usePermission()
@@ -31,6 +32,7 @@ const editorRef = ref<InstanceType<typeof EditorModal>>()
 const previewRef = ref<InstanceType<typeof PreviewModal>>()
 const versionRef = ref<InstanceType<typeof VersionDrawer>>()
 const evalRef = ref<InstanceType<typeof EvalDrawer>>()
+const releaseRef = ref<InstanceType<typeof ReleaseModal>>()
 
 onMounted(() => {
   getPrompts()
@@ -66,6 +68,8 @@ async function handlePreview(row: Entity.PromptSummary) {
     systemContent: res.data.systemContent,
     userContent: res.data.userContent,
     customVariables: res.data.customVariables,
+    outputSchema: res.data.outputSchema,
+    toolMode: res.data.toolMode,
   }, res.data.name)
 }
 
@@ -112,6 +116,7 @@ const columns: DataTableColumns<Entity.PromptSummary> = [
         <NFlex align="center" size={6}>
           <span>{row.name}</span>
           {row.isDefault && <NTag type="success" size="small">{$t('system.prompt.default')}</NTag>}
+          {row.hasOutputSchema && <NTag type="info" size="small">{$t('system.prompt.contractTag')}</NTag>}
         </NFlex>
       )
     },
@@ -140,8 +145,20 @@ const columns: DataTableColumns<Entity.PromptSummary> = [
     title: $t('system.prompt.version'),
     key: 'versionNo',
     align: 'center',
-    width: '6em',
-    render: row => `v${row.versionNo}`,
+    width: '13em',
+    render: (row) => {
+      const releasing = row.releaseVersionNo != null && row.releasePercent > 0
+      return (
+        <NFlex align="center" size={4} justify="center">
+          <span>{`v${row.versionNo}`}</span>
+          {releasing && (
+            <NTag type="warning" size="small">
+              {`${$t('system.prompt.release')} v${row.releaseVersionNo} ${row.releasePercent}%`}
+            </NTag>
+          )}
+        </NFlex>
+      )
+    },
   },
   {
     title: $t('system.prompt.status'),
@@ -171,7 +188,7 @@ const columns: DataTableColumns<Entity.PromptSummary> = [
     title: $t('common.actions'),
     key: 'actions',
     align: 'center',
-    width: '26em',
+    width: '34em',
     render: (row) => {
       return (
         <NSpace justify="center">
@@ -193,6 +210,11 @@ const columns: DataTableColumns<Entity.PromptSummary> = [
           {hasTool('prompt.eval') && (
             <NButton size="small" onClick={() => evalRef.value!.open(row.id, row.name)}>
               {$t('system.prompt.eval')}
+            </NButton>
+          )}
+          {hasTool('prompt.release') && (row.isDefault || !!row.postId) && (
+            <NButton size="small" type="warning" secondary onClick={() => releaseRef.value!.open(row.id, row.name)}>
+              {$t('system.prompt.release')}
             </NButton>
           )}
           {hasTool('prompt.default') && !row.isDefault && row.status === 1 && (
@@ -266,10 +288,11 @@ const columns: DataTableColumns<Entity.PromptSummary> = [
       :data="prompts"
       :loading="loading"
       size="small"
-      :scroll-x="1500"
+      :scroll-x="1700"
     />
     <EditorModal ref="editorRef" @success="getPrompts" />
     <PreviewModal ref="previewRef" />
+    <ReleaseModal ref="releaseRef" @success="getPrompts" />
     <VersionDrawer ref="versionRef" @success="getPrompts" />
     <EvalDrawer ref="evalRef" />
   </n-card>

@@ -28,6 +28,8 @@ const MAX_NOTICES = 50
 export interface RealtimeConversation {
   id: string
   title: string
+  /** 标题仍为后端初始占位值：按界面语言展示默认标题 */
+  titlePending?: boolean
   lastMessageAt: number
 }
 
@@ -518,8 +520,10 @@ export const useRealtimeStore = defineStore('realtime-store', {
             return
           }
           const conversation = this.chat.conversations.find(item => item.id === payload.conversationId)
-          if (conversation)
+          if (conversation) {
             conversation.title = payload.title
+            conversation.titlePending = false
+          }
           return
         }
         case CHAT_SUBTYPE.ERROR: {

@@ -73,6 +73,8 @@ declare namespace Ws {
   interface ChatConversation {
     id: string
     title: string
+    /** 标题仍为后端初始占位值：按界面语言展示本地化默认标题 */
+    titlePending?: boolean
     /** 最后消息时间（毫秒时间戳） */
     lastMessageAt: number
   }

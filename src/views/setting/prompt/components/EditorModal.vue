@@ -29,6 +29,8 @@ interface PromptForm {
   status: 0 | 1
   versionNo: number
   customVariables: CustomVariable[]
+  toolMode: 'auto' | 'none'
+  outputSchemaText: string
 }
 
 const formDefault: PromptForm = {
@@ -40,6 +42,8 @@ const formDefault: PromptForm = {
   status: 1,
   versionNo: 1,
   customVariables: [],
+  toolMode: 'auto',
+  outputSchemaText: '',
 }
 
 const formModel = ref<PromptForm>({ ...formDefault, customVariables: [] })
@@ -59,6 +63,44 @@ const userMax = 4000
 
 const customKeyRule = /^[a-z][a-z0-9_]*$/
 
+const toolModeOptions = computed(() => [
+  { label: $t('system.prompt.toolModeAuto'), value: 'auto' },
+  { label: $t('system.prompt.toolModeNone'), value: 'none' },
+])
+
+/**
+ * 解析输出 Schema：空文本表示不校验；非法 JSON 或非对象返回 undefined。
+ */
+function parseOutputSchema(): Record<string, any> | null | undefined {
+  const text = formModel.value.outputSchemaText.trim()
+  if (!text)
+    return null
+  try {
+    const parsed = JSON.parse(text)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      window.$message.error($t('system.prompt.outputSchemaObject'))
+      return undefined
+    }
+    return parsed
+  }
+  catch {
+    window.$message.error($t('system.prompt.outputSchemaInvalid'))
+    return undefined
+  }
+}
+
+function formatOutputSchema() {
+  const text = formModel.value.outputSchemaText.trim()
+  if (!text)
+    return
+  try {
+    formModel.value.outputSchemaText = JSON.stringify(JSON.parse(text), null, 2)
+  }
+  catch {
+    window.$message.error($t('system.prompt.outputSchemaInvalid'))
+  }
+}
+
 function toForm(prompt: Entity.Prompt): PromptForm {
   return {
     id: prompt.id,
@@ -70,6 +112,8 @@ function toForm(prompt: Entity.Prompt): PromptForm {
     status: prompt.status,
     versionNo: prompt.versionNo,
     customVariables: Object.entries(prompt.customVariables ?? {}).map(([key, value]) => ({ key, value })),
+    toolMode: prompt.toolMode ?? 'auto',
+    outputSchemaText: prompt.outputSchema ? JSON.stringify(prompt.outputSchema, null, 2) : '',
   }
 }
 
@@ -192,17 +236,25 @@ function collectCustomVariables(): Record<string, string> {
   return result
 }
 
-function previewPayload(): PromptPreviewPayload {
+function previewPayload(): PromptPreviewPayload | null {
+  const outputSchema = parseOutputSchema()
+  if (outputSchema === undefined)
+    return null
   return {
     name: formModel.value.name.trim(),
     systemContent: formModel.value.systemContent,
     userContent: formModel.value.userContent,
     customVariables: collectCustomVariables(),
+    outputSchema,
+    toolMode: formModel.value.toolMode,
   }
 }
 
 async function preview() {
-  previewRef.value?.open(previewPayload(), formModel.value.name || $t('system.prompt.unnamed'))
+  const payload = previewPayload()
+  if (!payload)
+    return
+  previewRef.value?.open(payload, formModel.value.name || $t('system.prompt.unnamed'))
 }
 
 async function submitModal() {
@@ -212,6 +264,9 @@ async function submitModal() {
     window.$message.error($t('system.prompt.variableKeyRule'))
     return
   }
+  const outputSchema = parseOutputSchema()
+  if (outputSchema === undefined)
+    return
   startSubmit()
   try {
     const res = modalType.value === 'add'
@@ -222,6 +277,8 @@ async function submitModal() {
           systemContent: formModel.value.systemContent,
           userContent: formModel.value.userContent,
           customVariables: collectCustomVariables(),
+          outputSchema,
+          toolMode: formModel.value.toolMode,
           status: formModel.value.status,
         })
       : await updatePrompt(formModel.value.id!, {
@@ -230,6 +287,8 @@ async function submitModal() {
           systemContent: formModel.value.systemContent,
           userContent: formModel.value.userContent,
           customVariables: collectCustomVariables(),
+          outputSchema,
+          toolMode: formModel.value.toolMode,
           status: formModel.value.status,
           versionNo: formModel.value.versionNo,
         })
@@ -348,6 +407,33 @@ async function submitModal() {
           </n-button>
         </n-flex>
       </n-space>
+
+      <n-divider />
+
+      <n-flex justify="space-between" align="center" class="mb-2">
+        <n-text strong>
+          {{ $t('system.prompt.outputContract') }}
+        </n-text>
+        <n-button size="small" @click="formatOutputSchema">
+          {{ $t('system.prompt.formatJson') }}
+        </n-button>
+      </n-flex>
+      <n-grid :cols="2" :x-gap="18">
+        <n-form-item-grid-item :span="1" :label="$t('system.prompt.toolMode')">
+          <n-select v-model:value="formModel.toolMode" :options="toolModeOptions" />
+        </n-form-item-grid-item>
+      </n-grid>
+      <n-form-item :label="$t('system.prompt.outputSchema')" label-placement="top" :show-feedback="false">
+        <n-input
+          v-model:value="formModel.outputSchemaText"
+          type="textarea"
+          :autosize="{ minRows: 4, maxRows: 10 }"
+          :placeholder="$t('system.prompt.outputSchemaPlaceholder')"
+        />
+      </n-form-item>
+      <n-text depth="3" class="text-xs">
+        {{ $t('system.prompt.outputSchemaTip') }}
+      </n-text>
     </n-spin>
     <template #action>
       <n-space justify="center">

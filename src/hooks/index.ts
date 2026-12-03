@@ -1,4 +1,5 @@
 export * from './useBoolean'
 export * from './useDict'
 export * from './useEcharts'
+export * from './usePagedList'
 export * from './usePermission'

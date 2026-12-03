@@ -1,7 +1,7 @@
 <script setup lang="tsx">
 import type { DataTableColumns, TreeOption } from 'naive-ui'
 import CopyText from '@/components/custom/CopyText.vue'
-import { useBoolean, useDict, usePermission } from '@/hooks'
+import { useDict, usePagedList, usePermission } from '@/hooks'
 import { deleteUser, fetchDepts, fetchUserPage, updateUserStatus } from '@/service'
 import { useAuthStore } from '@/store'
 import { $t } from '@/utils/i18n'
@@ -12,7 +12,6 @@ import TableModal from './components/TableModal.vue'
 const { hasTool } = usePermission()
 const { label, options: dictOptions } = useDict()
 const authStore = useAuthStore()
-const { bool: loading, setTrue: startLoading, setFalse: endLoading } = useBoolean(false)
 
 const depts = ref<Entity.Dept[]>([])
 const selectedKeys = ref<string[]>(['all'])
@@ -24,18 +23,28 @@ const searchModel = reactive<{ userName: string, status: 0 | 1 | null }>({
 })
 const statusOptions = computed(() => dictOptions('common_status', true))
 
-const page = ref(1)
-const pageSize = ref(10)
-const count = ref(0)
-const listData = ref<Entity.User[]>([])
+const {
+  loading,
+  total: count,
+  page,
+  pageSize,
+  list: listData,
+  reload: getUsers,
+  search: searchUsers,
+  changePage,
+} = usePagedList<Entity.User, { userName?: string, status?: 0 | 1, deptId?: string }>({
+  fetcher: query => fetchUserPage(query),
+  filters: () => ({
+    userName: searchModel.userName.trim() || undefined,
+    status: searchModel.status ?? undefined,
+    deptId: selectedDeptId.value,
+  }),
+})
 
 const modalRef = ref<InstanceType<typeof TableModal>>()
 const resetModalRef = ref<InstanceType<typeof ResetPasswordModal>>()
 
-onMounted(() => {
-  getDepts()
-  getUsers()
-})
+onMounted(getDepts)
 
 function toTreeOptions(nodes: Entity.Dept[]): TreeOption[] {
   return nodes.map(node => ({
@@ -63,28 +72,7 @@ function handleSelectDept(keys: Array<string | number>) {
   selectedKeys.value = keys.map(String)
   const key = selectedKeys.value[0]
   selectedDeptId.value = !key || key === 'all' ? undefined : key
-  page.value = 1
-  getUsers()
-}
-
-async function getUsers() {
-  startLoading()
-  try {
-    const res = await fetchUserPage({
-      page: page.value,
-      pageSize: pageSize.value,
-      userName: searchModel.userName.trim() || undefined,
-      status: searchModel.status ?? undefined,
-      deptId: selectedDeptId.value,
-    })
-    if (res.isSuccess) {
-      listData.value = res.data.list ?? []
-      count.value = res.data.total ?? 0
-    }
-  }
-  finally {
-    endLoading()
-  }
+  searchUsers()
 }
 
 function handleResetSearch() {
@@ -92,14 +80,7 @@ function handleResetSearch() {
   searchModel.status = null
   selectedKeys.value = ['all']
   selectedDeptId.value = undefined
-  page.value = 1
-  getUsers()
-}
-
-function changePage(nextPage: number, size: number) {
-  page.value = nextPage
-  pageSize.value = size
-  getUsers()
+  searchUsers()
 }
 
 async function handleUpdateStatus(value: 0 | 1, row: Entity.User) {
@@ -291,7 +272,7 @@ const columns = computed<DataTableColumns<Entity.User>>(() => [
                 v-model:value="searchModel.userName"
                 :placeholder="$t('common.inputPlaceholder')"
                 clearable
-                @keyup.enter="getUsers"
+                @keyup.enter="searchUsers"
               />
             </n-form-item>
             <n-form-item :label="$t('system.user.status')">
@@ -304,7 +285,7 @@ const columns = computed<DataTableColumns<Entity.User>>(() => [
               />
             </n-form-item>
             <NFlex class="ml-auto">
-              <NButton type="primary" @click="getUsers">
+              <NButton type="primary" @click="searchUsers">
                 <template #icon>
                   <icon-park-outline-search />
                 </template>
@@ -338,7 +319,7 @@ const columns = computed<DataTableColumns<Entity.User>>(() => [
             :scroll-x="1480"
             size="small"
           />
-          <Pagination :count="count" @change="changePage" />
+          <Pagination :count="count" :page="page" :page-size="pageSize" @change="changePage" />
         </NSpace>
 
         <TableModal ref="modalRef" @success="getUsers" />

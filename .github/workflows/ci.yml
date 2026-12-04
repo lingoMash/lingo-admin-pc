@@ -25,11 +25,13 @@ jobs:
       - name: 依赖许可检查（拦截 GPL / AGPL）
         run: node script/check-licenses.mjs
 
+      # 先构建以生成 auto-imports.d.ts 与 components.d.ts，vue-tsc 依赖这些声明
+      - name: 生成声明并构建
+        run: pnpm build
+
       - run: pnpm lint
 
       - run: pnpm test
-
-      - run: pnpm build
 
   gitleaks:
     runs-on: ubuntu-latest

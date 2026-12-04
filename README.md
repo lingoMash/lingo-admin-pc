@@ -10,11 +10,21 @@ Public repositories: [backend](https://github.com/LingoMash/lingo-admin-backend)
 
 [English](README.md) | [中文](README.zh.md)
 
+> If this project helps you, please consider giving it a star — it helps more teams find it.
+
 ## What this repository is
 
 - The PC admin for lingo-admin, not a generic admin template. Menus, routes, buttons, and row-level data scopes are driven by backend grants.
 - Works with `lingo-admin-backend`, which provides RBAC, the tool gateway, knowledge base, and LLM runtime; this repository only owns the UI and request layer.
 - Includes lingo-admin-specific pages: role authorization tree, knowledge-base management, Agents chat panel, forced first-login password change, and SM2 payload encryption.
+
+## Screenshots
+
+| Sign in | Role authorization tree |
+| --- | --- |
+| ![Sign in](assets/screenshots/login.png) | ![Role authorization](assets/screenshots/role-authorization.png) |
+
+![Tool registry](assets/screenshots/tools.png)
 
 ## Quick start
 

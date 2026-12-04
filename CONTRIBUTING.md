@@ -32,6 +32,7 @@ VITE_CRYPTO_PUBLIC_KEY=<与后端 SM2_PRIVATE_KEY 配对的公钥>
 pnpm lint
 pnpm test
 pnpm build
+node script/check-licenses.mjs
 ```
 
 UI 改动请附截图或录屏；涉及权限显隐的改动，请同时说明后端如何独立校验，不能只依赖前端。

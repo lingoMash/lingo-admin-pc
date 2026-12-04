@@ -1,4 +1,3 @@
-# PC 管理端 CI：依赖安装、lint（eslint + vue-tsc）、单元测试与生产构建。
 name: pc-ci
 
 on:
@@ -23,8 +22,23 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: 依赖许可检查（拦截 GPL / AGPL）
+        run: node script/check-licenses.mjs
+
       - run: pnpm lint
 
       - run: pnpm test
 
       - run: pnpm build
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 扫描提交历史中的密钥
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

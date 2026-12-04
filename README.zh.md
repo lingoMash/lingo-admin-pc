@@ -10,11 +10,21 @@
 
 [English](README.md) | [中文](README.zh.md)
 
+> 如果这个项目对你有帮助，欢迎点一个 Star，让更多团队发现它。
+
 ## 这个仓库是什么
 
 - lingo-admin 的 PC 管理端，不是通用后台模板；菜单、路由、按钮与行级数据范围由后端授权决定。
 - 与 `lingo-admin-backend` 配套使用：后端提供 RBAC、工具网关、知识库与 LLM 运行时，本仓只负责界面与请求封装。
 - 内置 lingo-admin 专属页面：角色授权树、知识库管理、Agents 对话浮窗、首次登录改密与 SM2 报文加密。
+
+## 截屏
+
+| 登录 | 角色授权树 |
+| --- | --- |
+| ![登录](assets/screenshots/login.png) | ![角色授权](assets/screenshots/role-authorization.png) |
+
+![工具注册表](assets/screenshots/tools.png)
 
 ## 快速开始
 

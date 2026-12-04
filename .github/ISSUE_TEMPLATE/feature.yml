@@ -1,7 +1,8 @@
 name: 功能建议
 description: 提出新能力、改进或场景需求
-title: "[Feature] "
-labels: ["enhancement"]
+title: '[Feature] '
+labels:
+  - enhancement
 body:
   - type: markdown
     attributes:

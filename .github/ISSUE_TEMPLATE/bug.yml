@@ -1,7 +1,8 @@
 name: Bug 报告
 description: 报告可复现的缺陷（安全漏洞请走私密渠道）
-title: "[Bug] "
-labels: ["bug"]
+title: '[Bug] '
+labels:
+  - bug
 body:
   - type: markdown
     attributes:

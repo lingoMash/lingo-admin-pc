@@ -998,6 +998,7 @@
       "not_found": "部门不存在",
       "parent_missing": "父级部门不存在",
       "parent_self": "父级部门不能是自身",
+      "root_forbidden": "根部门不允许删除",
       "scope_forbidden": "只能在本人所在部门子树内维护部门",
       "type_invalid": "部门类型不合法"
     },

@@ -28,8 +28,8 @@ const rules = computed(() => {
   }
 })
 const formValue = ref({
-  account: 'admin',
-  pwd: 'admin123',
+  account: '',
+  pwd: '',
 })
 const isRemember = ref(false)
 const isLoading = ref(false)

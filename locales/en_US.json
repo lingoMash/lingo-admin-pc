@@ -998,6 +998,7 @@
       "not_found": "Department not found",
       "parent_missing": "Parent department not found",
       "parent_self": "A department cannot be its own parent",
+      "root_forbidden": "The root department cannot be deleted",
       "scope_forbidden": "You can only maintain departments within your own subtree",
       "type_invalid": "Invalid department type"
     },

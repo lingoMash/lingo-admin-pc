@@ -7,6 +7,9 @@ namespace Entity {
   /** 数据范围 */
   type DataScope = 'all' | 'dept' | 'dept_and_children' | 'self' | 'custom'
 
+  /** 可见范围：谁能看到并选用该角色本身 */
+  type VisibilityScope = 'all' | 'dept' | 'dept_and_children'
+
   interface Role {
     /** 角色 id（雪花 id，字符串传输） */
     id: string
@@ -16,6 +19,10 @@ namespace Entity {
     name: string
     /** 数据范围 */
     dataScope: Entity.DataScope
+    /** 归属部门 id（创建者部门），可见范围判定锚点 */
+    ownerDeptId?: string | null
+    /** 可见范围 */
+    visibilityScope: Entity.VisibilityScope
     /** 1 启用 / 0 禁用 */
     status: 0 | 1
     remark?: string | null

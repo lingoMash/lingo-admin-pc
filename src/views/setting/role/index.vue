@@ -21,6 +21,19 @@ const scopeColor: Record<Entity.DataScope, NaiveUI.ThemeColor> = {
   custom: 'info',
   self: 'default',
 }
+const visibilityColor: Record<Entity.VisibilityScope, NaiveUI.ThemeColor> = {
+  all: 'error',
+  dept_and_children: 'warning',
+  dept: 'primary',
+}
+function visibilityScopeText(scope: Entity.VisibilityScope): string {
+  const map: Record<Entity.VisibilityScope, string> = {
+    all: $t('system.role.visibilityAll'),
+    dept: $t('system.role.visibilityDept'),
+    dept_and_children: $t('system.role.visibilityDeptAndChildren'),
+  }
+  return map[scope] ?? scope
+}
 
 onMounted(() => {
   getRoles()
@@ -67,6 +80,17 @@ const columns: DataTableColumns<Entity.Role> = [
     render: row => (
       <NTag type={scopeColor[row.dataScope]}>
         {label('data_scope', row.dataScope, row.dataScope)}
+      </NTag>
+    ),
+  },
+  {
+    title: $t('system.role.visibilityScope'),
+    key: 'visibilityScope',
+    align: 'center',
+    width: '10em',
+    render: row => (
+      <NTag type={visibilityColor[row.visibilityScope]}>
+        {visibilityScopeText(row.visibilityScope)}
       </NTag>
     ),
   },

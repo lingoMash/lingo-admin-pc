@@ -88,6 +88,7 @@ export interface RoleCreatePayload {
   code: string
   name: string
   dataScope?: Entity.DataScope
+  visibilityScope?: Entity.VisibilityScope
   status?: 0 | 1
   remark?: string | null
   menuIds?: string[]
@@ -102,6 +103,7 @@ export interface RoleUpdatePayload {
   status?: 0 | 1
   remark?: string | null
   dataScope?: Entity.DataScope
+  visibilityScope?: Entity.VisibilityScope
   menuIds?: string[]
   toolIds?: string[]
   deptIds?: string[]

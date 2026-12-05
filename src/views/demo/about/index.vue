@@ -17,18 +17,18 @@ import lib from '@/../package.json'
           <n-button
             text
             tag="a"
-            href="https://github.com/chansee97/nova-admin"
+            href="https://github.com/LingoMash/lingo-admin-backend"
             target="_blank"
             type="primary"
           >
             Github
           </n-button>
         </n-descriptions-item>
-        <n-descriptions-item label="Github">
+        <n-descriptions-item label="Gitee">
           <n-button
             text
             tag="a"
-            href="https://gitee.com/chansee97/nova-admin"
+            href="https://gitee.com/lingo_mash/lingo-admin-backend"
             target="_blank"
             type="primary"
           >

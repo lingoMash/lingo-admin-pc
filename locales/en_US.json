@@ -619,6 +619,7 @@
       "tel": "Contact",
       "role": "Role",
       "rolePlaceholder": "Select roles",
+      "roleRequired": "Please select at least one role",
       "remark": "Remark",
       "status": "Status",
       "userStatus": "User status",

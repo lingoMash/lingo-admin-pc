@@ -156,6 +156,12 @@ const rules = computed<FormRules>(() => {
       message: $t('system.user.postRequired'),
       trigger: ['change', 'blur'],
     },
+    roleIds: {
+      type: 'array',
+      required: true,
+      message: $t('system.user.roleRequired'),
+      trigger: ['change', 'blur'],
+    },
   }
   if (modalType.value === 'add') {
     result.password = {

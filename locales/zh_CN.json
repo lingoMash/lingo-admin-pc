@@ -619,6 +619,7 @@
       "tel": "联系方式",
       "role": "角色",
       "rolePlaceholder": "请选择角色",
+      "roleRequired": "请选择角色",
       "remark": "备注",
       "status": "状态",
       "userStatus": "用户状态",

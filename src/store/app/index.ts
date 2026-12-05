@@ -1,5 +1,5 @@
 import type { GlobalThemeOverrides } from 'naive-ui'
-import { normalizeLang } from '@/modules/i18n'
+import { getInitialLang, normalizeLang } from '@/modules/i18n'
 import { local, setLocale } from '@/utils'
 import { colord } from 'colord'
 import { set } from 'radash'
@@ -8,7 +8,7 @@ import type { ProLayoutMode } from 'pro-naive-ui'
 
 export type TransitionAnimation = '' | 'fade-slide' | 'fade-bottom' | 'fade-scale' | 'zoom-fade' | 'zoom-out'
 
-const { VITE_DEFAULT_LANG, VITE_COPYRIGHT_INFO } = import.meta.env
+const { VITE_COPYRIGHT_INFO } = import.meta.env
 
 const docEle = ref(document.documentElement)
 
@@ -24,7 +24,7 @@ export const useAppStore = defineStore('app-store', {
   state: () => {
     return {
       footerText: VITE_COPYRIGHT_INFO,
-      lang: normalizeLang(VITE_DEFAULT_LANG),
+      lang: getInitialLang(),
       theme: themeConfig as GlobalThemeOverrides,
       primaryColor: themeConfig.common.primaryColor,
       collapsed: false,
@@ -134,9 +134,10 @@ export const useAppStore = defineStore('app-store', {
   },
   persist: {
     storage: localStorage,
-    // 兼容历史持久化的 zhCN / enUS，恢复到统一标识
+    // 以实际初始化的语言为准，避免历史状态覆盖浏览器语言检测
     afterHydrate: (context) => {
-      context.store.lang = normalizeLang(context.store.lang)
+      context.store.lang = getInitialLang()
+      setLocale(context.store.lang)
     },
   },
 })

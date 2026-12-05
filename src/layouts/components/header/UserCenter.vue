@@ -65,10 +65,10 @@ function handleSelect(key: string | number) {
     profileModalRef.value?.open()
 
   if (key === 'guthub')
-    window.open('https://github.com/chansee97/nova-admin')
+    window.open('https://github.com/LingoMash/lingo-admin-backend')
 
   if (key === 'gitee')
-    window.open('https://gitee.com/chansee97/nova-admin')
+    window.open('https://gitee.com/lingo_mash/lingo-admin-backend')
 
   if (key === 'docs')
     window.open('https://nova-admin-docs.pages.dev/')

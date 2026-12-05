@@ -37,7 +37,7 @@ pnpm dev
 
 Open <http://localhost:9980>. The default backend is `http://127.0.0.1:8080/api/v1`; change it in [`service.config.ts`](service.config.ts).
 
-For backend setup, see [lingo-admin-backend](https://github.com/LingoMash/lingo-admin-backend): initialize PostgreSQL, import `sql/lingomesh_init.sql`, run `lingo-admin-migrate`, then start the backend. The first login with `admin / admin123` is forced to change the password.
+For backend setup, see [lingo-admin-backend](https://github.com/LingoMash/lingo-admin-backend): initialize PostgreSQL, import `sql/lingomesh_init.sql`, run `lingo-admin-migrate`, then start the backend. The initial `admin` password comes from the backend `INITIAL_ADMIN_PASSWORD`; if unset, the backend prints a random one once at first startup. The first login is forced to change the password.
 
 ## Pairing with the backend
 

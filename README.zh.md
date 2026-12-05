@@ -37,7 +37,7 @@ pnpm dev
 
 打开 <http://localhost:9980>。默认后端地址为 `http://127.0.0.1:8080/api/v1`，在 [`service.config.ts`](service.config.ts) 中修改。
 
-后端启动步骤见 [lingo-admin-backend](https://gitee.com/lingo_mash/lingo-admin-backend)：初始化 PostgreSQL、导入 `sql/lingomesh_init.sql`、执行 `lingo-admin-migrate`，再启动后端。首次登录 `admin / admin123` 会强制改密。
+后端启动步骤见 [lingo-admin-backend](https://gitee.com/lingo_mash/lingo-admin-backend)：初始化 PostgreSQL、导入 `sql/lingomesh_init.sql`、执行 `lingo-admin-migrate`，再启动后端。初始管理员 `admin` 的口令来自后端 `INITIAL_ADMIN_PASSWORD`；未设置时后端会在首次启动日志中随机生成并打印一次。首次登录会强制改密。
 
 ## 与后端配对
 

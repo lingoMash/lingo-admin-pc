@@ -123,7 +123,10 @@ export function previewPrompt(data: PromptPreviewPayload) {
 
 /** 显式评测当前版本（同步调用真实模型） */
 export function evalPrompt(id: string) {
-  return request.Post<Service.ResponseResult<Entity.PromptEvalReport>>(`/system/prompts/${id}/eval`)
+  // 评测同步串行执行全部 golden 任务，耗时必然超过全局 15 秒超时
+  return request.Post<Service.ResponseResult<Entity.PromptEvalReport>>(`/system/prompts/${id}/eval`, undefined, {
+    timeout: 0,
+  })
 }
 
 /** 评测历史 */

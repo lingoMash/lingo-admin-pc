@@ -720,7 +720,7 @@
       "toolModeAuto": "Expose authorized tools",
       "toolModeNone": "Hide tools from model",
       "outputSchema": "Output JSON schema",
-      "outputSchemaPlaceholder": "Optional; e.g. {\"type\":\"object\",\"properties\":{\"answer\":{\"type\":\"string\"}}}",
+      "outputSchemaPlaceholder": "Optional; e.g. {'{\"type\":\"object\",\"properties\":{\"answer\":{\"type\":\"string\"}}}'}",
       "outputSchemaTip": "Optional; must be a JSON object up to 8KB and compilable on save; it only constrains the final reply body.",
       "outputSchemaInvalid": "Output schema is not valid JSON",
       "outputSchemaObject": "Output schema must be a JSON object",

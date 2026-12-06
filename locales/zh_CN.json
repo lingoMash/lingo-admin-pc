@@ -720,7 +720,7 @@
       "toolModeAuto": "按授权暴露工具",
       "toolModeNone": "不向模型暴露工具",
       "outputSchema": "输出 JSON Schema",
-      "outputSchemaPlaceholder": "可选；例如 {\"type\":\"object\",\"properties\":{\"answer\":{\"type\":\"string\"}}}",
+      "outputSchemaPlaceholder": "可选；例如 {'{\"type\":\"object\",\"properties\":{\"answer\":{\"type\":\"string\"}}}'}",
       "outputSchemaTip": "可选；必须为 JSON 对象且不超过 8KB，保存时会校验能否编译；只约束最终回复正文。",
       "outputSchemaInvalid": "输出 Schema 不是合法 JSON",
       "outputSchemaObject": "输出 Schema 必须是 JSON 对象",

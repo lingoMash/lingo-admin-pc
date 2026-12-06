@@ -731,7 +731,7 @@
       "status": "状态",
       "updatedAt": "更新时间",
       "statusAll": "全部状态",
-      "searchKeyword": "名称 / 编码",
+      "searchKeyword": "名称 / 编码 / 描述",
       "search": "查询",
       "reset": "重置",
       "preview": "预览",

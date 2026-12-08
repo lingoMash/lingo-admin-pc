@@ -3,6 +3,7 @@ import type { FormRules } from 'naive-ui'
 import type { DictItemPayload } from '@/service'
 import { useBoolean } from '@/hooks'
 import { createDictItem, updateDictItem } from '@/service'
+import { $t } from '@/utils/i18n'
 
 interface Props {
   typeId?: string | null
@@ -31,8 +32,10 @@ const formModel = ref<DictItemPayload & { id?: string }>({ ...formDefault })
 type ModalType = 'add' | 'edit'
 const modalType = shallowRef<ModalType>('add')
 const modalTitle = computed(() => {
-  const prefix = modalType.value === 'add' ? '新增' : '编辑'
-  return typeName ? `${prefix}「${typeName}」字典项` : `${prefix}字典项`
+  const key = modalType.value === 'add'
+    ? (typeName ? 'system.dict.addItemTitleWithType' : 'system.dict.addItemTitle')
+    : (typeName ? 'system.dict.editItemTitleWithType' : 'system.dict.editItemTitle')
+  return $t(key, { name: typeName })
 })
 
 function openModal(type: ModalType = 'add', data?: Entity.DictItem) {
@@ -79,7 +82,7 @@ async function submitModal() {
       : await updateDictItem(formModel.value.id!, payload)
 
     if (res.isSuccess) {
-      window.$message.success(modalType.value === 'add' ? '新增成功' : '编辑成功')
+      window.$message.success($t(modalType.value === 'add' ? 'system.dict.createSuccess' : 'system.dict.updateSuccess'))
       emit('success')
       closeModal()
     }
@@ -92,18 +95,18 @@ async function submitModal() {
 const rules: FormRules = {
   label: {
     required: true,
-    message: '请输入字典标签',
+    message: $t('system.dict.itemLabelRequired'),
     trigger: ['input', 'blur'],
   },
   value: {
     required: true,
-    message: '请输入字典值',
+    message: $t('system.dict.itemValueRequired'),
     trigger: ['input', 'blur'],
   },
   sort: {
     required: true,
     type: 'number',
-    message: '请输入排序值',
+    message: $t('system.dict.sortRequired'),
     trigger: ['input', 'blur'],
   },
 }
@@ -122,36 +125,36 @@ const rules: FormRules = {
     }"
   >
     <n-form ref="formRef" :rules="rules" label-placement="left" :model="formModel" :label-width="90">
-      <n-form-item label="字典标签" path="label">
-        <n-input v-model:value="formModel.label" placeholder="Eg: 男" />
+      <n-form-item :label="$t('system.dict.itemLabel')" path="label">
+        <n-input v-model:value="formModel.label" :placeholder="$t('system.dict.itemLabelPlaceholder')" />
       </n-form-item>
-      <n-form-item label="字典值" path="value">
+      <n-form-item :label="$t('system.dict.itemValue')" path="value">
         <n-input v-model:value="formModel.value" placeholder="Eg: 1" />
       </n-form-item>
-      <n-form-item label="排序" path="sort">
+      <n-form-item :label="$t('system.dict.sort')" path="sort">
         <n-input-number v-model:value="formModel.sort" :min="0" />
       </n-form-item>
-      <n-form-item label="状态" path="status">
+      <n-form-item :label="$t('system.dict.status')" path="status">
         <n-switch v-model:value="formModel.status" :checked-value="1" :unchecked-value="0">
           <template #checked>
-            启用
+            {{ $t('system.dict.enabled') }}
           </template>
           <template #unchecked>
-            禁用
+            {{ $t('system.dict.disabled') }}
           </template>
         </n-switch>
       </n-form-item>
-      <n-form-item label="备注" path="remark">
+      <n-form-item :label="$t('system.dict.remark')" path="remark">
         <n-input v-model:value="formModel.remark" type="textarea" :rows="3" />
       </n-form-item>
     </n-form>
     <template #action>
       <n-space justify="center">
         <n-button @click="closeModal">
-          取消
+          {{ $t('common.cancel') }}
         </n-button>
         <n-button type="primary" :loading="submitLoading" @click="submitModal">
-          提交
+          {{ $t('common.submit') }}
         </n-button>
       </n-space>
     </template>

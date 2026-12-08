@@ -3,6 +3,7 @@ import type { FormRules } from 'naive-ui'
 import type { DictTypePayload } from '@/service'
 import { useBoolean } from '@/hooks'
 import { createDictType, updateDictType } from '@/service'
+import { $t } from '@/utils/i18n'
 
 const emit = defineEmits<{
   success: []
@@ -21,7 +22,7 @@ const formModel = ref<DictTypePayload & { id?: string }>({ ...formDefault })
 
 type ModalType = 'add' | 'edit'
 const modalType = shallowRef<ModalType>('add')
-const modalTitle = computed(() => (modalType.value === 'add' ? '新增字典类型' : '编辑字典类型'))
+const modalTitle = computed(() => $t(modalType.value === 'add' ? 'system.dict.addTypeTitle' : 'system.dict.editTypeTitle'))
 
 function openModal(type: ModalType = 'add', data?: Entity.DictType) {
   modalType.value = type
@@ -63,7 +64,7 @@ async function submitModal() {
       : await updateDictType(formModel.value.id!, payload)
 
     if (res.isSuccess) {
-      window.$message.success(modalType.value === 'add' ? '新增成功' : '编辑成功')
+      window.$message.success($t(modalType.value === 'add' ? 'system.dict.createSuccess' : 'system.dict.updateSuccess'))
       emit('success')
       closeModal()
     }
@@ -75,16 +76,16 @@ async function submitModal() {
 
 const rules: FormRules = {
   code: [
-    { required: true, message: '请输入字典编码', trigger: ['input', 'blur'] },
+    { required: true, message: $t('system.dict.codeRequired'), trigger: ['input', 'blur'] },
     {
       pattern: /^[A-Z][\w.-]*$/i,
-      message: '字典编码需以字母开头，仅可包含字母、数字、下划线、点与短横线',
+      message: $t('system.dict.codeRule'),
       trigger: ['input', 'blur'],
     },
   ],
   name: {
     required: true,
-    message: '请输入字典名称',
+    message: $t('system.dict.nameRequired'),
     trigger: ['input', 'blur'],
   },
 }
@@ -103,33 +104,33 @@ const rules: FormRules = {
     }"
   >
     <n-form ref="formRef" :rules="rules" label-placement="left" :model="formModel" :label-width="90">
-      <n-form-item label="字典编码" path="code">
-        <n-input v-model:value="formModel.code" :disabled="modalType === 'edit'" placeholder="Eg: gender" />
+      <n-form-item :label="$t('system.dict.code')" path="code">
+        <n-input v-model:value="formModel.code" :disabled="modalType === 'edit'" :placeholder="$t('system.dict.codePlaceholder')" />
       </n-form-item>
-      <n-form-item label="字典名称" path="name">
-        <n-input v-model:value="formModel.name" placeholder="Eg: 性别" />
+      <n-form-item :label="$t('system.dict.name')" path="name">
+        <n-input v-model:value="formModel.name" :placeholder="$t('system.dict.namePlaceholder')" />
       </n-form-item>
-      <n-form-item label="状态" path="status">
+      <n-form-item :label="$t('system.dict.status')" path="status">
         <n-switch v-model:value="formModel.status" :checked-value="1" :unchecked-value="0">
           <template #checked>
-            启用
+            {{ $t('system.dict.enabled') }}
           </template>
           <template #unchecked>
-            禁用
+            {{ $t('system.dict.disabled') }}
           </template>
         </n-switch>
       </n-form-item>
-      <n-form-item label="备注" path="remark">
+      <n-form-item :label="$t('system.dict.remark')" path="remark">
         <n-input v-model:value="formModel.remark" type="textarea" :rows="3" />
       </n-form-item>
     </n-form>
     <template #action>
       <n-space justify="center">
         <n-button @click="closeModal">
-          取消
+          {{ $t('common.cancel') }}
         </n-button>
         <n-button type="primary" :loading="submitLoading" @click="submitModal">
-          提交
+          {{ $t('common.submit') }}
         </n-button>
       </n-space>
     </template>

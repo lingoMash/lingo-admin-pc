@@ -3,6 +3,7 @@ import type { DataTableColumns } from 'naive-ui'
 import { useBoolean, useDict, usePermission } from '@/hooks'
 import { deleteMenu, fetchMenus, fetchToolOptions } from '@/service'
 import { arrayToTree, createIcon } from '@/utils'
+import { $t } from '@/utils/i18n'
 import { NButton, NPopconfirm, NSpace, NTag } from 'naive-ui'
 import { renderProCopyableText } from 'pro-naive-ui'
 import TableModal from './components/TableModal.vue'
@@ -46,7 +47,7 @@ async function getTools() {
 async function handleDelete(row: Entity.Menu) {
   const res = await deleteMenu(row.id)
   if (res.isSuccess) {
-    window.$message.success('删除成功')
+    window.$message.success($t('system.menu.deleteSuccess'))
     getMenus()
   }
 }
@@ -59,62 +60,62 @@ const typeTagType: Record<Entity.MenuKind, NaiveUI.ThemeColor> = {
 
 const columns: DataTableColumns<Entity.Menu> = [
   {
-    title: '标题',
+    title: $t('system.menu.title'),
     key: 'title',
     width: 180,
     ellipsis: { tooltip: true },
   },
   {
-    title: '名称',
+    title: $t('system.menu.name'),
     key: 'name',
     width: 180,
   },
   {
-    title: '类型',
+    title: $t('system.menu.type'),
     key: 'type',
     align: 'center',
     width: '6em',
     render: row => <NTag type={typeTagType[row.type]}>{label('menu_type', row.type, row.type)}</NTag>,
   },
   {
-    title: '图标',
+    title: $t('system.menu.icon'),
     align: 'center',
     key: 'icon',
     width: '6em',
     render: row => (row.icon ? createIcon(row.icon, { size: 20 }) : '-'),
   },
   {
-    title: '路由路径',
+    title: $t('system.menu.path'),
     key: 'path',
     render: row => (row.path ? renderProCopyableText(row.path) : '-'),
   },
   {
-    title: '组件路径',
+    title: $t('system.menu.componentPath'),
     key: 'componentPath',
     ellipsis: { tooltip: true },
     render: row => row.componentPath || '-',
   },
   {
-    title: '绑定工具',
+    title: $t('system.menu.toolId'),
     key: 'toolId',
     ellipsis: { tooltip: true },
     render: row => (row.toolId != null ? toolNameMap.value.get(row.toolId) ?? `#${row.toolId}` : '-'),
   },
   {
-    title: '排序',
+    title: $t('system.menu.sort'),
     key: 'sort',
     align: 'center',
     width: '5em',
   },
   {
-    title: '隐藏',
+    title: $t('system.menu.hide'),
     key: 'hide',
     align: 'center',
     width: '5em',
-    render: row => (row.meta?.hide === true ? <NTag type="info">是</NTag> : '-'),
+    render: row => (row.meta?.hide === true ? <NTag type="info">{$t('common.yes')}</NTag> : '-'),
   },
   {
-    title: '状态',
+    title: $t('system.menu.status'),
     key: 'status',
     align: 'center',
     width: '5em',
@@ -125,7 +126,7 @@ const columns: DataTableColumns<Entity.Menu> = [
     ),
   },
   {
-    title: '操作',
+    title: $t('common.actions'),
     align: 'center',
     key: 'actions',
     width: '16em',
@@ -133,18 +134,18 @@ const columns: DataTableColumns<Entity.Menu> = [
       return (
         <NSpace justify="center">
           <NButton size="small" onClick={() => tableModalRef.value!.openModal('view', row)}>
-            查看
+            {$t('common.view')}
           </NButton>
           {hasTool('menu.update') && (
             <NButton size="small" onClick={() => tableModalRef.value!.openModal('edit', row)}>
-              编辑
+              {$t('common.edit')}
             </NButton>
           )}
           {hasTool('menu.delete') && (
             <NPopconfirm onPositiveClick={() => handleDelete(row)}>
               {{
-                default: () => '确认删除',
-                trigger: () => <NButton size="small" type="error">删除</NButton>,
+                default: () => $t('system.menu.deleteConfirm'),
+                trigger: () => <NButton size="small" type="error">{$t('common.delete')}</NButton>,
               }}
             </NPopconfirm>
           )}
@@ -162,7 +163,7 @@ const columns: DataTableColumns<Entity.Menu> = [
         <template #icon>
           <icon-park-outline-add-one />
         </template>
-        新建
+        {{ $t('common.create') }}
       </NButton>
     </template>
 
@@ -172,7 +173,7 @@ const columns: DataTableColumns<Entity.Menu> = [
           <template #icon>
             <icon-park-outline-refresh />
           </template>
-          刷新
+          {{ $t('common.reload') }}
         </NButton>
       </n-flex>
     </template>

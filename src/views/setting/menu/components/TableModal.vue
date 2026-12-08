@@ -5,6 +5,7 @@ import HelpInfo from '@/components/common/HelpInfo.vue'
 import { Regex } from '@/constants'
 import { useBoolean, useDict } from '@/hooks'
 import { createMenu, updateMenu } from '@/service'
+import { $t } from '@/utils/i18n'
 
 interface Props {
   menus?: Entity.Menu[]
@@ -60,11 +61,11 @@ type ModalType = 'add' | 'view' | 'edit'
 const modalType = shallowRef<ModalType>('add')
 const modalTitle = computed(() => {
   const titleMap: Record<ModalType, string> = {
-    add: '添加',
-    view: '查看',
-    edit: '编辑',
+    add: $t('system.menu.addTitle'),
+    view: $t('system.menu.viewTitle'),
+    edit: $t('system.menu.editTitle'),
   }
-  return `${titleMap[modalType.value]}菜单`
+  return titleMap[modalType.value]
 })
 const isView = computed(() => modalType.value === 'view')
 const isEdit = computed(() => modalType.value === 'edit')
@@ -158,7 +159,7 @@ const boundToolIds = computed(() => new Set(
 const toolOptions = computed(() => tools.map((tool) => {
   const bound = boundToolIds.value.has(tool.id) && formModel.value.toolId !== tool.id
   return {
-    label: `${tool.name} - ${tool.description}${bound ? '（已绑定）' : ''}`,
+    label: `${$t('system.menu.toolOption', { name: tool.name, description: tool.description })}${bound ? $t('system.menu.toolBound') : ''}`,
     value: tool.id,
     disabled: bound,
   }
@@ -189,28 +190,28 @@ const rules = computed(() => {
       required: true,
       validator(_rule: FormItemRule, value: string) {
         if (!value)
-          return new Error('请输入菜单名称')
+          return new Error($t('system.menu.nameRequired'))
         if (!new RegExp(Regex.RouteName).test(value))
-          return new Error('菜单只能包含英文数字_!@#$%^&*~-')
+          return new Error($t('system.menu.nameRule'))
         return true
       },
       trigger: 'blur',
     },
     title: {
       required: true,
-      message: '请输入菜单标题',
+      message: $t('system.menu.titleRequired'),
       trigger: ['input', 'blur'],
     },
   }
   if (formModel.value.type === 'menu') {
     result.path = {
       required: true,
-      message: '请输入路由路径',
+      message: $t('system.menu.pathRequired'),
       trigger: ['input', 'blur'],
     }
     result.componentPath = {
       required: true,
-      message: '请输入组件路径',
+      message: $t('system.menu.componentPathRequired'),
       trigger: ['input', 'blur'],
     }
   }
@@ -218,7 +219,7 @@ const rules = computed(() => {
     result.toolId = {
       required: true,
       type: 'string',
-      message: '请选择绑定的工具',
+      message: $t('system.menu.toolRequired'),
       trigger: ['change', 'blur'],
     }
   }
@@ -254,7 +255,7 @@ async function submitModal() {
       : await updateMenu(formModel.value.id!, payload)
 
     if (res.isSuccess) {
-      window.$message.success(modalType.value === 'add' ? '新增成功' : '编辑成功')
+      window.$message.success($t(modalType.value === 'add' ? 'system.menu.createSuccess' : 'system.menu.updateSuccess'))
       emit('success')
       closeModal()
     }
@@ -286,15 +287,15 @@ async function submitModal() {
       <n-grid :cols="2" :x-gap="18">
         <n-form-item-grid-item :span="2" path="pid">
           <template #label>
-            父级节点
-            <HelpInfo message="目录可挂目录/菜单，菜单可挂按钮；不填写为顶级节点" />
+            {{ $t('system.menu.parent') }}
+            <HelpInfo :message="$t('system.menu.parentTip')" />
           </template>
           <n-tree-select
             v-model:value="formModel.pid" filterable clearable :options="parentOptions" key-field="id"
-            label-field="label" children-field="children" placeholder="请选择父级节点"
+            label-field="label" children-field="children" :placeholder="$t('system.menu.parentPlaceholder')"
           />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="2" label="节点类型" path="type">
+        <n-form-item-grid-item :span="2" :label="$t('system.menu.nodeType')" path="type">
           <n-radio-group v-model:value="formModel.type" :disabled="isEdit || isView" @update:value="onTypeChange">
             <n-space>
               <n-radio v-for="item in menuTypeOptions" :key="item.value" :value="item.value">
@@ -303,55 +304,55 @@ async function submitModal() {
             </n-space>
           </n-radio-group>
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="菜单名称" path="name">
-          <n-input v-model:value="formModel.name" placeholder="Eg: dictionarySetting" />
+        <n-form-item-grid-item :span="1" :label="$t('system.menu.name')" path="name">
+          <n-input v-model:value="formModel.name" :placeholder="$t('system.menu.namePlaceholder')" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="标题" path="title">
-          <n-input v-model:value="formModel.title" placeholder="Eg: 字典设置" />
+        <n-form-item-grid-item :span="1" :label="$t('system.menu.title')" path="title">
+          <n-input v-model:value="formModel.title" :placeholder="$t('system.menu.titlePlaceholder')" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item v-if="formModel.type !== 'button'" :span="2" label="路由路径" path="path">
-          <n-input v-model:value="formModel.path" placeholder="Eg: /setting/dictionary" />
+        <n-form-item-grid-item v-if="formModel.type !== 'button'" :span="2" :label="$t('system.menu.path')" path="path">
+          <n-input v-model:value="formModel.path" :placeholder="$t('system.menu.pathPlaceholder')" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item v-if="formModel.type === 'menu'" :span="2" label="组件路径" path="componentPath">
-          <n-input v-model:value="formModel.componentPath" placeholder="Eg: /setting/dictionary/index.vue" />
+        <n-form-item-grid-item v-if="formModel.type === 'menu'" :span="2" :label="$t('system.menu.componentPath')" path="componentPath">
+          <n-input v-model:value="formModel.componentPath" :placeholder="$t('system.menu.componentPathPlaceholder')" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item v-if="formModel.type !== 'button'" :span="1" label="图标" path="icon">
+        <n-form-item-grid-item v-if="formModel.type !== 'button'" :span="1" :label="$t('system.menu.icon')" path="icon">
           <icon-select v-model:value="formModel.icon" :disabled="isView" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item v-if="formModel.type === 'button'" :span="2" label="绑定工具" path="toolId">
+        <n-form-item-grid-item v-if="formModel.type === 'button'" :span="2" :label="$t('system.menu.toolId')" path="toolId">
           <n-select
             v-model:value="formModel.toolId" filterable clearable :options="toolOptions"
-            placeholder="选择按钮对应的能力单元"
+            :placeholder="$t('system.menu.toolPlaceholder')"
           />
         </n-form-item-grid-item>
         <n-form-item-grid-item :span="1" path="sort">
           <template #label>
-            排序
-            <HelpInfo message="数字越小，同级中越靠前" />
+            {{ $t('system.menu.sort') }}
+            <HelpInfo :message="$t('system.menu.sortTip')" />
           </template>
           <n-input-number v-model:value="formModel.sort" :min="0" />
         </n-form-item-grid-item>
-        <n-form-item-grid-item :span="1" label="状态" path="status">
+        <n-form-item-grid-item :span="1" :label="$t('system.menu.status')" path="status">
           <n-switch v-model:value="formModel.status" :checked-value="1" :unchecked-value="0">
             <template #checked>
-              {{ label('common_status', 1, '启用') }}
+              {{ label('common_status', 1, $t('system.menu.enabled')) }}
             </template>
             <template #unchecked>
-              {{ label('common_status', 0, '禁用') }}
+              {{ label('common_status', 0, $t('system.menu.disabled')) }}
             </template>
           </n-switch>
         </n-form-item-grid-item>
         <n-form-item-grid-item v-if="formModel.type === 'menu'" :span="2" path="hide">
           <template #label>
-            隐藏菜单
-            <HelpInfo message="开启后不在侧边菜单显示，但路由与角色授权仍然生效，适合只需授权、无需导航入口的功能" />
+            {{ $t('system.menu.hideMenu') }}
+            <HelpInfo :message="$t('system.menu.hideTip')" />
           </template>
           <n-switch v-model:value="formModel.hide">
             <template #checked>
-              是
+              {{ $t('common.yes') }}
             </template>
             <template #unchecked>
-              否
+              {{ $t('common.no') }}
             </template>
           </n-switch>
         </n-form-item-grid-item>
@@ -360,10 +361,10 @@ async function submitModal() {
     <template v-if="!isView" #action>
       <n-space justify="center">
         <n-button @click="closeModal">
-          取消
+          {{ $t('common.cancel') }}
         </n-button>
         <n-button type="primary" :loading="submitLoading" @click="submitModal">
-          提交
+          {{ $t('common.submit') }}
         </n-button>
       </n-space>
     </template>

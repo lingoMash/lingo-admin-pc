@@ -3,6 +3,7 @@ import type { DataTableColumns } from 'naive-ui'
 import CopyText from '@/components/custom/CopyText.vue'
 import { useBoolean, useDict, usePermission } from '@/hooks'
 import { deleteDictItem, deleteDictType, fetchDictItems, fetchDictTypes } from '@/service'
+import { $t } from '@/utils/i18n'
 import { NButton, NFlex, NPopconfirm, NSpace, NTag } from 'naive-ui'
 import DictItemModal from './components/DictItemModal.vue'
 import DictModal from './components/DictModal.vue'
@@ -80,7 +81,7 @@ function handleItemSuccess() {
 async function handleDeleteType(row: Entity.DictType) {
   const res = await deleteDictType(row.id)
   if (res.isSuccess) {
-    window.$message.success('删除成功')
+    window.$message.success($t('system.dict.deleteSuccess'))
     if (selectedType.value?.id === row.id) {
       selectedType.value = null
       dictItems.value = []
@@ -93,7 +94,7 @@ async function handleDeleteType(row: Entity.DictType) {
 async function handleDeleteItem(row: Entity.DictItem) {
   const res = await deleteDictItem(row.id)
   if (res.isSuccess) {
-    window.$message.success('删除成功')
+    window.$message.success($t('system.dict.deleteSuccess'))
     if (selectedType.value)
       getDictItems(selectedType.value)
     getDictTypes()
@@ -111,30 +112,30 @@ function statusTag(status: 0 | 1) {
 
 const typeColumns: DataTableColumns<Entity.DictType> = [
   {
-    title: '字典名称',
+    title: $t('system.dict.name'),
     key: 'name',
   },
   {
-    title: '字典编码',
+    title: $t('system.dict.code'),
     key: 'code',
     render: row => <CopyText value={row.code} />,
   },
   {
-    title: '字典项',
+    title: $t('system.dict.itemCount'),
     key: 'itemCount',
     align: 'center',
     width: '5em',
     render: row => row.itemCount ?? 0,
   },
   {
-    title: '状态',
+    title: $t('system.dict.status'),
     key: 'status',
     align: 'center',
     width: '5em',
     render: row => statusTag(row.status),
   },
   {
-    title: '操作',
+    title: $t('common.actions'),
     key: 'actions',
     align: 'center',
     width: '17em',
@@ -142,24 +143,18 @@ const typeColumns: DataTableColumns<Entity.DictType> = [
       return (
         <NFlex justify="center">
           <NButton size="small" onClick={() => selectType(row)}>
-            查看字典
+            {$t('system.dict.viewItems')}
           </NButton>
           {hasTool('dict.type.update') && (
             <NButton size="small" onClick={() => typeModalRef.value!.openModal('edit', row)}>
-              编辑
+              {$t('common.edit')}
             </NButton>
           )}
           {hasTool('dict.type.delete') && (
             <NPopconfirm onPositiveClick={() => handleDeleteType(row)}>
               {{
-                default: () => (
-                  <span>
-                    确认删除字典
-                    <b>{row.name}</b>
-                    ，其下字典项将一并删除？
-                  </span>
-                ),
-                trigger: () => <NButton size="small" type="error">删除</NButton>,
+                default: () => $t('system.dict.deleteTypeConfirm', { name: row.name }),
+                trigger: () => <NButton size="small" type="error">{$t('common.delete')}</NButton>,
               }}
             </NPopconfirm>
           )}
@@ -171,29 +166,29 @@ const typeColumns: DataTableColumns<Entity.DictType> = [
 
 const itemColumns: DataTableColumns<Entity.DictItem> = [
   {
-    title: '字典标签',
+    title: $t('system.dict.itemLabel'),
     key: 'label',
   },
   {
-    title: '字典值',
+    title: $t('system.dict.itemValue'),
     key: 'value',
     render: row => <CopyText value={row.value} />,
   },
   {
-    title: '排序',
+    title: $t('system.dict.sort'),
     key: 'sort',
     align: 'center',
     width: '5em',
   },
   {
-    title: '状态',
+    title: $t('system.dict.status'),
     key: 'status',
     align: 'center',
     width: '5em',
     render: row => statusTag(row.status),
   },
   {
-    title: '操作',
+    title: $t('common.actions'),
     key: 'actions',
     align: 'center',
     width: '12em',
@@ -202,20 +197,14 @@ const itemColumns: DataTableColumns<Entity.DictItem> = [
         <NSpace justify="center">
           {hasTool('dict.item.update') && (
             <NButton size="small" onClick={() => itemModalRef.value!.openModal('edit', row)}>
-              编辑
+              {$t('common.edit')}
             </NButton>
           )}
           {hasTool('dict.item.delete') && (
             <NPopconfirm onPositiveClick={() => handleDeleteItem(row)}>
               {{
-                default: () => (
-                  <span>
-                    确认删除字典项
-                    <b>{row.label}</b>
-                    ？
-                  </span>
-                ),
-                trigger: () => <NButton size="small" type="error">删除</NButton>,
+                default: () => $t('system.dict.deleteItemConfirm', { label: row.label }),
+                trigger: () => <NButton size="small" type="error">{$t('common.delete')}</NButton>,
               }}
             </NPopconfirm>
           )}
@@ -235,7 +224,7 @@ const itemColumns: DataTableColumns<Entity.DictItem> = [
             <template #icon>
               <icon-park-outline-add-one />
             </template>
-            新建字典
+            {{ $t('system.dict.createType') }}
           </NButton>
         </template>
         <template #header-extra>
@@ -243,7 +232,7 @@ const itemColumns: DataTableColumns<Entity.DictItem> = [
             <template #icon>
               <icon-park-outline-refresh />
             </template>
-            刷新
+            {{ $t('common.reload') }}
           </NButton>
         </template>
         <n-data-table
@@ -263,7 +252,7 @@ const itemColumns: DataTableColumns<Entity.DictItem> = [
             <template #icon>
               <icon-park-outline-add-one />
             </template>
-            新建字典项
+            {{ $t('system.dict.createItem') }}
           </NButton>
         </template>
         <template #header-extra>
@@ -278,7 +267,7 @@ const itemColumns: DataTableColumns<Entity.DictItem> = [
               <template #icon>
                 <icon-park-outline-refresh />
               </template>
-              刷新
+              {{ $t('common.reload') }}
             </NButton>
           </NFlex>
         </template>
